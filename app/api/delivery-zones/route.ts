@@ -1,14 +1,19 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { AuthorizationError, requireTenantContext } from "@/lib/auth/tenant";
+import {
+  assertStoreBelongsToMerchant,
+  AuthorizationError,
+  requireTenantContext,
+} from "@/lib/auth/tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { ALGERIA_WILAYAS } from "@/lib/commercial/wilayas";
 
 const singleZoneSchema = z.object({
   mode: z.literal("single").default("single"),
   storeId: z.string().uuid(),
   wilayaCode: z.string().regex(/^(0[1-9]|[1-4][0-9]|5[0-8])$/),
+  homeDeliveryEnabled: z.boolean().default(true),
   homeDeliveryPriceDzd: z.coerce.number().min(0),
+  officePickupEnabled: z.boolean().default(true),
   officePickupPriceDzd: z.coerce.number().min(0),
   freeDeliveryMinOrderDzd: z
     .union([z.coerce.number().min(0), z.literal(""), z.null()])
@@ -90,35 +95,25 @@ export async function POST(request: Request) {
       }
 
       const d = parsed.data;
+      await assertStoreBelongsToMerchant(supabase, d.storeId, tenant.merchantId);
       const freeMin = toNullableNumber(d.freeDeliveryMinOrderDzd);
 
-      // Replace base wilaya zones for this store cleanly
-      await supabase
-        .from("delivery_zones")
-        .delete()
-        .eq("merchant_id", tenant.merchantId)
-        .eq("store_id", d.storeId)
-        .is("commune_name", null);
+      const { data: updatedCount, error } = await supabase.rpc(
+        "bulk_upsert_delivery_zones",
+        {
+          p_merchant_id: tenant.merchantId,
+          p_store_id: d.storeId,
+          p_home_price: d.homeDeliveryPriceDzd,
+          p_office_price: d.officePickupPriceDzd,
+          p_free_min_order: freeMin,
+        }
+      );
 
-      const rows = ALGERIA_WILAYAS.map((w) => ({
-        merchant_id: tenant.merchantId,
-        store_id: d.storeId,
-        wilaya_code: w.code,
-        commune_name: null,
-        home_delivery_enabled: true,
-        home_delivery_price_dzd: d.homeDeliveryPriceDzd,
-        office_pickup_enabled: true,
-        office_pickup_price_dzd: d.officePickupPriceDzd,
-        free_delivery_min_order_dzd: freeMin,
-        is_active: true,
-      }));
-
-      const { error } = await supabase.from("delivery_zones").insert(rows);
       if (error) {
         return NextResponse.json({ error: error.message }, { status: 500 });
       }
 
-      return NextResponse.json({ updatedCount: rows.length }, { status: 201 });
+      return NextResponse.json({ updatedCount: updatedCount ?? 58 }, { status: 201 });
     }
 
     const parsed = singleZoneSchema.safeParse(body);
@@ -130,6 +125,7 @@ export async function POST(request: Request) {
     }
 
     const d = parsed.data;
+    await assertStoreBelongsToMerchant(supabase, d.storeId, tenant.merchantId);
     const freeMin = toNullableNumber(d.freeDeliveryMinOrderDzd);
 
     const { data: existing } = await supabase
@@ -145,7 +141,9 @@ export async function POST(request: Request) {
       const { error } = await supabase
         .from("delivery_zones")
         .update({
+          home_delivery_enabled: d.homeDeliveryEnabled,
           home_delivery_price_dzd: d.homeDeliveryPriceDzd,
+          office_pickup_enabled: d.officePickupEnabled,
           office_pickup_price_dzd: d.officePickupPriceDzd,
           free_delivery_min_order_dzd: freeMin,
           is_active: d.isActive,
@@ -161,9 +159,9 @@ export async function POST(request: Request) {
         store_id: d.storeId,
         wilaya_code: d.wilayaCode,
         commune_name: null,
-        home_delivery_enabled: true,
+        home_delivery_enabled: d.homeDeliveryEnabled,
         home_delivery_price_dzd: d.homeDeliveryPriceDzd,
-        office_pickup_enabled: true,
+        office_pickup_enabled: d.officePickupEnabled,
         office_pickup_price_dzd: d.officePickupPriceDzd,
         free_delivery_min_order_dzd: freeMin,
         is_active: d.isActive,

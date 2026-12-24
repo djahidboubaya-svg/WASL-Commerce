@@ -7,34 +7,74 @@ export default async function DashboardPage() {
   const tenant = await requireTenantContext();
   const supabase = await createSupabaseServerClient();
 
-  const [storesRes, categoriesRes, productsRes, variantsRes, activityRes] =
-    await Promise.all([
-      supabase
-        .from("stores")
-        .select("id, status")
-        .eq("merchant_id", tenant.merchantId),
-      supabase
-        .from("product_categories")
-        .select("id", { count: "exact", head: true })
-        .eq("merchant_id", tenant.merchantId),
-      supabase
-        .from("products")
-        .select("id, is_available")
-        .eq("merchant_id", tenant.merchantId),
-      supabase
-        .from("product_variants")
-        .select("id", { count: "exact", head: true })
-        .eq("merchant_id", tenant.merchantId),
-      supabase
-        .from("activity_logs")
-        .select("id, action, resource_type, created_at, metadata")
-        .eq("merchant_id", tenant.merchantId)
-        .order("created_at", { ascending: false })
-        .limit(8),
-    ]);
+  const [
+    storesTotalRes,
+    storesActiveRes,
+    categoriesRes,
+    productsTotalRes,
+    productsAvailableRes,
+    variantsRes,
+    ordersRes,
+    inventoryRes,
+    activityRes,
+  ] = await Promise.all([
+    supabase
+      .from("stores")
+      .select("id", { count: "exact", head: true })
+      .eq("merchant_id", tenant.merchantId),
+    supabase
+      .from("stores")
+      .select("id", { count: "exact", head: true })
+      .eq("merchant_id", tenant.merchantId)
+      .eq("status", "active"),
+    supabase
+      .from("product_categories")
+      .select("id", { count: "exact", head: true })
+      .eq("merchant_id", tenant.merchantId),
+    supabase
+      .from("products")
+      .select("id", { count: "exact", head: true })
+      .eq("merchant_id", tenant.merchantId),
+    supabase
+      .from("products")
+      .select("id", { count: "exact", head: true })
+      .eq("merchant_id", tenant.merchantId)
+      .eq("is_available", true),
+    supabase
+      .from("product_variants")
+      .select("id", { count: "exact", head: true })
+      .eq("merchant_id", tenant.merchantId),
+    supabase
+      .from("orders")
+      .select("status, total_dzd")
+      .eq("merchant_id", tenant.merchantId),
+    supabase
+      .from("inventory")
+      .select("quantity_on_hand, low_stock_threshold")
+      .eq("merchant_id", tenant.merchantId),
+    supabase
+      .from("activity_logs")
+      .select("id, action, resource_type, created_at, metadata")
+      .eq("merchant_id", tenant.merchantId)
+      .order("created_at", { ascending: false })
+      .limit(8),
+  ]);
 
-  const stores = storesRes.data ?? [];
-  const products = productsRes.data ?? [];
+  const orders = ordersRes.data ?? [];
+  const ordersNew = orders.filter(
+    (o) => o.status === "new" || o.status === "pending_confirmation"
+  ).length;
+  const confirmedRevenueDzd = orders
+    .filter((o) =>
+      ["confirmed", "preparing", "ready_for_shipping", "shipped", "delivered"].includes(
+        o.status
+      )
+    )
+    .reduce((sum, o) => sum + Number(o.total_dzd ?? 0), 0);
+
+  const lowStockCount = (inventoryRes.data ?? []).filter(
+    (i) => Number(i.quantity_on_hand) <= Number(i.low_stock_threshold)
+  ).length;
 
   return (
     <BusinessCenterView
@@ -42,12 +82,16 @@ export default async function DashboardPage() {
       merchantId={tenant.merchantId}
       role={tenant.role}
       stats={{
-        storesTotal: stores.length,
-        storesActive: stores.filter((s) => s.status === "active").length,
+        storesTotal: storesTotalRes.count ?? 0,
+        storesActive: storesActiveRes.count ?? 0,
         categoriesTotal: categoriesRes.count ?? 0,
-        productsTotal: products.length,
-        productsAvailable: products.filter((p) => p.is_available).length,
+        productsTotal: productsTotalRes.count ?? 0,
+        productsAvailable: productsAvailableRes.count ?? 0,
         variantsTotal: variantsRes.count ?? 0,
+        ordersTotal: orders.length,
+        ordersNew,
+        confirmedRevenueDzd,
+        lowStockCount,
       }}
       recentActivity={
         (activityRes.data ?? []) as {

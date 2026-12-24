@@ -37,10 +37,12 @@ export function I18nProvider({
 
   useEffect(() => {
     const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (isSupportedLocale(saved) && saved !== locale) {
+    if (isSupportedLocale(saved) && saved !== initialLocale) {
       setLocaleState(saved);
     }
-  }, [locale]);
+    // Sync persisted client preference once on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const dir = getDirection(locale);

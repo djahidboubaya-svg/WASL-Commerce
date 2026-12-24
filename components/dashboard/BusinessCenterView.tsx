@@ -10,11 +10,15 @@ import {
   Plus,
   Activity,
   ArrowUpRight,
+  ShoppingCart,
+  Banknote,
+  AlertTriangle,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { useI18n } from "@/lib/i18n/context";
+import { formatDzd } from "@/lib/commercial/helpers";
 
 interface ActivityItem {
   id: string;
@@ -35,6 +39,10 @@ interface BusinessCenterViewProps {
     productsTotal: number;
     productsAvailable: number;
     variantsTotal: number;
+    ordersTotal: number;
+    ordersNew: number;
+    confirmedRevenueDzd: number;
+    lowStockCount: number;
   };
   recentActivity: ActivityItem[];
 }
@@ -57,6 +65,11 @@ export function BusinessCenterView({
       products: "المنتجات",
       available: "متوفر",
       variants: "المتغيرات",
+      orders: "الطلبات",
+      pendingOrders: "بانتظار التأكيد",
+      revenue: "الإيرادات المؤكدة",
+      lowStock: "تنبيهات المخزون",
+      lowStockSub: "منتج تحت الحد الأدنى",
       quickActions: "إجراءات سريعة",
       newStore: "إنشاء متجر جديد",
       newCategory: "إضافة فئة",
@@ -73,6 +86,11 @@ export function BusinessCenterView({
       products: "Produits",
       available: "disponibles",
       variants: "Variantes",
+      orders: "Commandes",
+      pendingOrders: "à confirmer",
+      revenue: "CA confirmé (COD)",
+      lowStock: "Stock bas",
+      lowStockSub: "articles sous le seuil",
       quickActions: "Actions rapides",
       newStore: "Créer une boutique",
       newCategory: "Ajouter une catégorie",
@@ -89,6 +107,11 @@ export function BusinessCenterView({
       products: "Products",
       available: "available",
       variants: "Variants",
+      orders: "Orders",
+      pendingOrders: "to confirm",
+      revenue: "Confirmed COD Revenue",
+      lowStock: "Low Stock Alerts",
+      lowStockSub: "items below threshold",
       quickActions: "Quick Actions",
       newStore: "Create Store",
       newCategory: "Add Category",
@@ -101,6 +124,27 @@ export function BusinessCenterView({
 
   const kpis = [
     {
+      label: t.orders,
+      value: stats.ordersTotal,
+      sub: `${stats.ordersNew} ${t.pendingOrders}`,
+      icon: ShoppingCart,
+      href: "/dashboard/orders",
+    },
+    {
+      label: t.revenue,
+      value: formatDzd(stats.confirmedRevenueDzd),
+      sub: t.manage,
+      icon: Banknote,
+      href: "/dashboard/orders",
+    },
+    {
+      label: t.lowStock,
+      value: stats.lowStockCount,
+      sub: t.lowStockSub,
+      icon: AlertTriangle,
+      href: "/dashboard/inventory",
+    },
+    {
       label: t.stores,
       value: stats.storesTotal,
       sub: `${stats.storesActive} ${t.activeStores}`,
@@ -108,18 +152,18 @@ export function BusinessCenterView({
       href: "/dashboard/stores",
     },
     {
-      label: t.categories,
-      value: stats.categoriesTotal,
-      sub: t.manage,
-      icon: FolderTree,
-      href: "/dashboard/categories",
-    },
-    {
       label: t.products,
       value: stats.productsTotal,
       sub: `${stats.productsAvailable} ${t.available}`,
       icon: Package,
       href: "/dashboard/products",
+    },
+    {
+      label: t.categories,
+      value: stats.categoriesTotal,
+      sub: t.manage,
+      icon: FolderTree,
+      href: "/dashboard/categories",
     },
     {
       label: t.variants,

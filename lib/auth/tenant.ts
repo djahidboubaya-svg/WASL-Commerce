@@ -43,7 +43,7 @@ export async function requireTenantContext(options?: {
   let query = supabase
     .from("merchant_members")
     .select(
-      "merchant_id, role, custom_permissions, assigned_store_ids, assigned_branch_ids, merchants(business_name)"
+      "merchant_id, role, custom_permissions, assigned_store_ids, assigned_branch_ids, merchants(business_name, status)"
     )
     .eq("user_id", user.id)
     .eq("is_active", true);
@@ -65,6 +65,21 @@ export async function requireTenantContext(options?: {
   const role = membership.role as MerchantRole;
   const customPermissions = (membership.custom_permissions ?? []) as Permission[];
 
+  const merchantRelation = membership.merchants as
+    | { business_name?: string; status?: string }
+    | { business_name?: string; status?: string }[]
+    | null;
+  const merchantRecord = Array.isArray(merchantRelation)
+    ? merchantRelation[0]
+    : merchantRelation;
+
+  if (merchantRecord?.status === "suspended") {
+    throw new AuthorizationError(
+      "This merchant workspace has been suspended. Please contact platform support.",
+      403
+    );
+  }
+
   if (
     options?.requiredPermission &&
     !hasPermission(role, options.requiredPermission, customPermissions)
@@ -75,13 +90,7 @@ export async function requireTenantContext(options?: {
     );
   }
 
-  const merchantRelation = membership.merchants as
-    | { business_name?: string }
-    | { business_name?: string }[]
-    | null;
-  const merchantName = Array.isArray(merchantRelation)
-    ? merchantRelation[0]?.business_name ?? "Merchant Workspace"
-    : merchantRelation?.business_name ?? "Merchant Workspace";
+  const merchantName = merchantRecord?.business_name ?? "Merchant Workspace";
 
   return {
     userId: user.id,
@@ -93,4 +102,28 @@ export async function requireTenantContext(options?: {
     assignedStoreIds: membership.assigned_store_ids ?? [],
     assignedBranchIds: membership.assigned_branch_ids ?? [],
   };
+}
+
+/**
+ * Verifies that a store belongs to the authenticated merchant tenant.
+ * Prevents cross-tenant store_id injection across products, categories, and delivery zones.
+ */
+export async function assertStoreBelongsToMerchant(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  storeId: string,
+  merchantId: string
+): Promise<void> {
+  const { data: store, error } = await supabase
+    .from("stores")
+    .select("id")
+    .eq("id", storeId)
+    .eq("merchant_id", merchantId)
+    .maybeSingle();
+
+  if (error || !store) {
+    throw new AuthorizationError(
+      "Store not found or does not belong to this merchant workspace.",
+      403
+    );
+  }
 }

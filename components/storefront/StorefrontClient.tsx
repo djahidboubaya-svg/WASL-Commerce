@@ -8,6 +8,7 @@ import {
   Truck,
   X,
   Package,
+  Search,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -38,6 +39,7 @@ interface PublicProduct {
   name_ar: string;
   name_fr: string | null;
   description_ar: string | null;
+  description_fr?: string | null;
   regular_price_dzd: number;
   promo_price_dzd: number | null;
   product_images?: PublicImage[];
@@ -46,7 +48,9 @@ interface PublicProduct {
 
 interface PublicDeliveryZone {
   wilaya_code: string;
+  home_delivery_enabled?: boolean;
   home_delivery_price_dzd: number;
+  office_pickup_enabled?: boolean;
   office_pickup_price_dzd: number;
   free_delivery_min_order_dzd: number | null;
 }
@@ -78,9 +82,12 @@ export function StorefrontClient({
 }: StorefrontClientProps) {
   const { locale } = useI18n();
   const [selectedCategory, setSelectedCategory] = useState<string>("");
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const [checkoutProduct, setCheckoutProduct] = useState<PublicProduct | null>(
     null
   );
+  const [activeImageUrl, setActiveImageUrl] = useState<string | null>(null);
+  const [idempotencyKey, setIdempotencyKey] = useState<string>("");
   const [selectedVariantId, setSelectedVariantId] = useState<string>("");
   const [quantity, setQuantity] = useState(1);
   const [customerName, setCustomerName] = useState("");
@@ -99,9 +106,25 @@ export function StorefrontClient({
   } | null>(null);
 
   const visibleProducts = useMemo(() => {
-    if (!selectedCategory) return products;
-    return products.filter((p) => p.category_id === selectedCategory);
-  }, [products, selectedCategory]);
+    const q = searchQuery.trim().toLowerCase();
+    return products.filter((p) => {
+      if (selectedCategory && p.category_id !== selectedCategory) return false;
+      if (!q) return true;
+      return (
+        p.name_ar.toLowerCase().includes(q) ||
+        (p.name_fr ?? "").toLowerCase().includes(q) ||
+        (p.description_ar ?? "").toLowerCase().includes(q) ||
+        (p.description_fr ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [products, selectedCategory, searchQuery]);
+
+  const activeZone = useMemo(
+    () => deliveryZones.find((z) => z.wilaya_code === wilayaCode),
+    [deliveryZones, wilayaCode]
+  );
+  const homeEnabled = activeZone?.home_delivery_enabled ?? true;
+  const officeEnabled = activeZone?.office_pickup_enabled ?? true;
 
   const unitPrice = useMemo(() => {
     if (!checkoutProduct) return 0;
@@ -143,10 +166,28 @@ export function StorefrontClient({
 
   function openCheckout(product: PublicProduct) {
     setCheckoutProduct(product);
+    setActiveImageUrl(getPrimaryImage(product));
+    setIdempotencyKey(
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+    );
     setSelectedVariantId(product.product_variants?.[0]?.id ?? "");
     setQuantity(1);
     setError(null);
     setConfirmedOrder(null);
+  }
+
+  function handleWilayaChange(nextCode: string) {
+    setWilayaCode(nextCode);
+    const zone = deliveryZones.find((z) => z.wilaya_code === nextCode);
+    if (zone) {
+      if (deliveryType === "home_delivery" && zone.home_delivery_enabled === false && zone.office_pickup_enabled !== false) {
+        setDeliveryType("office_pickup");
+      } else if (deliveryType === "office_pickup" && zone.office_pickup_enabled === false && zone.home_delivery_enabled !== false) {
+        setDeliveryType("home_delivery");
+      }
+    }
   }
 
   async function handleOrderSubmit(e: React.FormEvent) {
@@ -157,7 +198,10 @@ export function StorefrontClient({
     try {
       const res = await fetch(`/api/storefront/${store.slug}/order`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+        },
         body: JSON.stringify({
           productId: checkoutProduct.id,
           variantId: selectedVariantId || null,
@@ -168,6 +212,7 @@ export function StorefrontClient({
           communeName,
           deliveryAddress,
           deliveryType,
+          idempotencyKey: idempotencyKey || undefined,
         }),
       });
       const data = await res.json();
@@ -214,6 +259,25 @@ export function StorefrontClient({
       <main className="mx-auto max-w-5xl px-4 py-8">
         {store.description && (
           <p className="mb-6 text-sm text-ink-muted">{store.description}</p>
+        )}
+
+        {products.length > 0 && (
+          <div className="relative mb-5">
+            <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={
+                locale === "ar"
+                  ? "ابحث عن منتج..."
+                  : locale === "fr"
+                    ? "Rechercher un produit..."
+                    : "Search products..."
+              }
+              className="h-10 w-full rounded-xl border border-border-strong bg-surface pe-4 ps-10 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
+            />
+          </div>
         )}
 
         {categories.length > 0 && (
@@ -284,9 +348,13 @@ export function StorefrontClient({
                           <Badge variant="amber">Promo</Badge>
                         )}
                       </div>
-                      {p.description_ar && (
+                      {(locale === "fr" && p.description_fr
+                        ? p.description_fr
+                        : p.description_ar) && (
                         <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-ink-muted">
-                          {p.description_ar}
+                          {locale === "fr" && p.description_fr
+                            ? p.description_fr
+                            : p.description_ar}
                         </p>
                       )}
                     </div>
@@ -324,7 +392,9 @@ export function StorefrontClient({
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-surface p-6 shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-bold text-ink">
-                {checkoutProduct.name_ar}
+                {locale === "fr" && checkoutProduct.name_fr
+                  ? checkoutProduct.name_fr
+                  : checkoutProduct.name_ar}
               </h3>
               <button
                 type="button"
@@ -334,6 +404,49 @@ export function StorefrontClient({
                 <X className="h-5 w-5" />
               </button>
             </div>
+
+            {!confirmedOrder &&
+              checkoutProduct.product_images &&
+              checkoutProduct.product_images.length > 0 && (
+                <div className="mb-4">
+                  {activeImageUrl && (
+                    <div className="aspect-[16/10] w-full overflow-hidden rounded-xl bg-surface-subtle">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={activeImageUrl}
+                        alt={checkoutProduct.name_ar}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  )}
+                  {checkoutProduct.product_images.length > 1 && (
+                    <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+                      {checkoutProduct.product_images.map((img) => {
+                        const url = getProductImageUrl(img.storage_path);
+                        return (
+                          <button
+                            key={img.id}
+                            type="button"
+                            onClick={() => setActiveImageUrl(url)}
+                            className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 ${
+                              activeImageUrl === url
+                                ? "border-brand"
+                                : "border-transparent opacity-75 hover:opacity-100"
+                            }`}
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={url}
+                              alt=""
+                              className="h-full w-full object-cover"
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
 
             {confirmedOrder ? (
               <div className="flex flex-col items-center gap-3 py-6 text-center">
@@ -447,7 +560,7 @@ export function StorefrontClient({
                     </label>
                     <select
                       value={wilayaCode}
-                      onChange={(e) => setWilayaCode(e.target.value)}
+                      onChange={(e) => handleWilayaChange(e.target.value)}
                       className="h-10 rounded-xl border border-border-strong bg-surface px-3 text-sm text-ink"
                     >
                       {ALGERIA_WILAYAS.map((w) => (
@@ -478,13 +591,23 @@ export function StorefrontClient({
                     }
                     className="h-10 rounded-xl border border-border-strong bg-surface px-3 text-sm text-ink"
                   >
-                    <option value="home_delivery">
+                    <option value="home_delivery" disabled={!homeEnabled}>
                       {locale === "ar" ? "توصيل إلى المنزل" : "Home Delivery"}
+                      {!homeEnabled
+                        ? locale === "ar"
+                          ? " (غير متوفر)"
+                          : " (Unavailable)"
+                        : ""}
                     </option>
-                    <option value="office_pickup">
+                    <option value="office_pickup" disabled={!officeEnabled}>
                       {locale === "ar"
                         ? "استلام من المكتب (Stop Desk)"
                         : "Office Pickup (Stop Desk)"}
+                      {!officeEnabled
+                        ? locale === "ar"
+                          ? " (غير متوفر)"
+                          : " (Unavailable)"
+                        : ""}
                     </option>
                   </select>
                 </div>

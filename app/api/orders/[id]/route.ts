@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AuthorizationError, requireTenantContext } from "@/lib/auth/tenant";
+import {
+  canTransitionOrderStatus,
+  getAllowedNextOrderStatuses,
+  type OrderStatus,
+} from "@/lib/commercial/orders";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const updateOrderSchema = z.object({
@@ -48,6 +53,18 @@ export async function PATCH(
 
     if (fetchError || !existing) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+
+    const currentStatus = existing.status as OrderStatus;
+    const nextStatus = parsed.data.status as OrderStatus;
+    if (!canTransitionOrderStatus(currentStatus, nextStatus)) {
+      return NextResponse.json(
+        {
+          error: `Invalid order status transition from '${currentStatus}' to '${nextStatus}'.`,
+          allowedNextStatuses: getAllowedNextOrderStatuses(currentStatus),
+        },
+        { status: 409 }
+      );
     }
 
     const { error: updateError } = await supabase

@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { AuthorizationError, requireTenantContext } from "@/lib/auth/tenant";
+import {
+  assertStoreBelongsToMerchant,
+  AuthorizationError,
+  requireTenantContext,
+} from "@/lib/auth/tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const updateCategorySchema = z.object({
@@ -36,6 +40,13 @@ export async function PATCH(
     if (parsed.data.sortOrder !== undefined) updatePayload.sort_order = parsed.data.sortOrder;
 
     const supabase = await createSupabaseServerClient();
+    if (parsed.data.storeId) {
+      await assertStoreBelongsToMerchant(
+        supabase,
+        parsed.data.storeId,
+        tenant.merchantId
+      );
+    }
     const { data: category, error } = await supabase
       .from("product_categories")
       .update(updatePayload)

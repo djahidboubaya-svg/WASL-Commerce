@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { AuthorizationError, requireTenantContext } from "@/lib/auth/tenant";
+import {
+  assertStoreBelongsToMerchant,
+  AuthorizationError,
+  requireTenantContext,
+} from "@/lib/auth/tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/commercial/helpers";
 
@@ -96,7 +100,16 @@ export async function POST(request: Request) {
     }
 
     const data = parsed.data;
+    const promoPrice = toNullableNumber(data.promoPriceDzd);
+    if (promoPrice !== null && promoPrice > data.regularPriceDzd) {
+      return NextResponse.json(
+        { error: "Promotional price cannot exceed regular price" },
+        { status: 400 }
+      );
+    }
+
     const supabase = await createSupabaseServerClient();
+    await assertStoreBelongsToMerchant(supabase, data.storeId, tenant.merchantId);
 
     const { data: product, error: productError } = await supabase
       .from("products")
@@ -112,7 +125,7 @@ export async function POST(request: Request) {
         sku: data.sku || null,
         barcode: data.barcode || null,
         regular_price_dzd: data.regularPriceDzd,
-        promo_price_dzd: toNullableNumber(data.promoPriceDzd),
+        promo_price_dzd: promoPrice,
         cost_price_dzd: toNullableNumber(data.costPriceDzd),
         is_available: data.isAvailable,
         is_featured: data.isFeatured,

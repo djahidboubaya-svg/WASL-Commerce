@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { AuthorizationError, requireTenantContext } from "@/lib/auth/tenant";
+import {
+  assertStoreBelongsToMerchant,
+  AuthorizationError,
+  requireTenantContext,
+} from "@/lib/auth/tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/commercial/helpers";
 
@@ -58,6 +62,9 @@ export async function POST(request: Request) {
 
     const { nameAr, nameFr, storeId, sortOrder } = parsed.data;
     const supabase = await createSupabaseServerClient();
+    if (storeId) {
+      await assertStoreBelongsToMerchant(supabase, storeId, tenant.merchantId);
+    }
 
     const { data: category, error } = await supabase
       .from("product_categories")

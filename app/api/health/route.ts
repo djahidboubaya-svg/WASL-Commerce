@@ -5,7 +5,7 @@ export async function GET() {
   return NextResponse.json({
     service: "wasl-commerce",
     status: "ok",
-    phase: 1,
+    phase: 3,
     deliveryProviderMode: process.env.DELIVERY_PROVIDER_MODE ?? "mock",
     supabaseConfigured: isSupabaseConfigured(),
     timestamp: new Date().toISOString(),

@@ -10,11 +10,13 @@ const publicOrderSchema = z.object({
   customerPhone: z
     .string()
     .trim()
-    .regex(/^(\+213|0)(5|6|7)[0-9]{8}$/, "رقم هاتف جزائري غير صالح"),
+    .transform((v) => v.replace(/[\s.-]+/g, ""))
+    .pipe(z.string().regex(/^(\+213|0)(5|6|7)[0-9]{8}$/, "رقم هاتف جزائري غير صالح")),
   wilayaCode: z.string().regex(/^(0[1-9]|[1-4][0-9]|5[0-8])$/),
   communeName: z.string().trim().min(2).max(120),
   deliveryAddress: z.string().trim().min(3).max(300),
   deliveryType: z.enum(["home_delivery", "office_pickup"]).default("home_delivery"),
+  idempotencyKey: z.string().trim().min(8).max(120).optional(),
 });
 
 export async function POST(
@@ -37,6 +39,8 @@ export async function POST(
     }
 
     const d = parsed.data;
+    const headerKey = request.headers.get("idempotency-key")?.trim();
+    const idempotencyKey = d.idempotencyKey || headerKey || null;
     const supabase = await createSupabaseServerClient();
 
     const { data, error } = await supabase.rpc("place_public_order", {
@@ -50,6 +54,7 @@ export async function POST(
       p_commune_name: d.communeName,
       p_delivery_address: d.deliveryAddress,
       p_delivery_type: d.deliveryType,
+      p_idempotency_key: idempotencyKey,
     });
 
     if (error) {

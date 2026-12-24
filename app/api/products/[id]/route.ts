@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { AuthorizationError, requireTenantContext } from "@/lib/auth/tenant";
+import {
+  assertStoreBelongsToMerchant,
+  AuthorizationError,
+  requireTenantContext,
+} from "@/lib/auth/tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const updateProductSchema = z.object({
@@ -67,6 +71,23 @@ export async function PATCH(
     if (d.isFeatured !== undefined) updatePayload.is_featured = d.isFeatured;
 
     const supabase = await createSupabaseServerClient();
+    if (d.storeId !== undefined) {
+      await assertStoreBelongsToMerchant(supabase, d.storeId, tenant.merchantId);
+    }
+
+    if (
+      d.regularPriceDzd !== undefined &&
+      d.promoPriceDzd !== undefined
+    ) {
+      const promo = toNullableNumber(d.promoPriceDzd);
+      if (promo !== null && promo > d.regularPriceDzd) {
+        return NextResponse.json(
+          { error: "Promotional price cannot exceed regular price" },
+          { status: 400 }
+        );
+      }
+    }
+
     const { data: product, error } = await supabase
       .from("products")
       .update(updatePayload)
@@ -107,6 +128,13 @@ export async function DELETE(
     const { id } = await context.params;
     const supabase = await createSupabaseServerClient();
 
+    // Clean up orphaned product images in Supabase Storage before deleting product
+    const { data: images } = await supabase
+      .from("product_images")
+      .select("storage_path")
+      .eq("product_id", id)
+      .eq("merchant_id", tenant.merchantId);
+
     const { error } = await supabase
       .from("products")
       .delete()
@@ -115,6 +143,13 @@ export async function DELETE(
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    const storagePaths = (images ?? [])
+      .map((img) => img.storage_path)
+      .filter((p): p is string => Boolean(p) && !p.startsWith("http"));
+    if (storagePaths.length > 0) {
+      await supabase.storage.from("product-images").remove(storagePaths);
     }
 
     return NextResponse.json({ deleted: true });

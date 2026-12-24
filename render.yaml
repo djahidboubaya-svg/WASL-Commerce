@@ -4,7 +4,7 @@ services:
     runtime: node
     region: frankfurt
     plan: free
-    buildCommand: npm install && npx prisma generate && npm run build
+    buildCommand: npm install && npm run build
     startCommand: npm run start
     envVars:
       - key: NODE_VERSION
@@ -14,9 +14,9 @@ services:
       - key: NEXT_PUBLIC_DEFAULT_LOCALE
         value: "ar"
       - key: NEXT_PUBLIC_SUPABASE_URL
-        value: "https://pnxenfntcizzsmmumgrf.supabase.co"
+        sync: false
       - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
-        value: "sb_publishable__jfbUnHMPxD62xgKrj9_hQ_bEMkd1nH"
+        sync: false
       - key: DELIVERY_PROVIDER_MODE
         value: "mock"
       - key: AI_ASSISTANT_ENABLED

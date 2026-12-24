@@ -1,7 +1,42 @@
 import React from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { StorefrontClient } from "@/components/storefront/StorefrontClient";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const supabase = await createSupabaseServerClient();
+  const { data: store } = await supabase
+    .from("stores")
+    .select("name, description, logo_url")
+    .eq("slug", slug)
+    .eq("status", "active")
+    .maybeSingle();
+
+  if (!store) {
+    return { title: "Store Not Found — WASL Commerce" };
+  }
+
+  const description =
+    store.description ||
+    `${store.name} — الدفع عند الاستلام في 58 ولاية | Livraison 58 wilayas (COD)`;
+
+  return {
+    title: `${store.name} | WASL Commerce`,
+    description,
+    openGraph: {
+      title: store.name,
+      description,
+      type: "website",
+      ...(store.logo_url ? { images: [store.logo_url] } : {}),
+    },
+  };
+}
 
 export default async function PublicStorefrontPage({
   params,
@@ -32,7 +67,7 @@ export default async function PublicStorefrontPage({
     supabase
       .from("products")
       .select(
-        "id, category_id, name_ar, name_fr, description_ar, regular_price_dzd, promo_price_dzd, product_images(id, storage_path, is_primary, sort_order), product_variants(id, sku, attributes, price_override_dzd)"
+        "id, category_id, name_ar, name_fr, description_ar, description_fr, regular_price_dzd, promo_price_dzd, product_images(id, storage_path, is_primary, sort_order), product_variants(id, sku, attributes, price_override_dzd)"
       )
       .eq("store_id", store.id)
       .eq("is_available", true)
@@ -41,7 +76,7 @@ export default async function PublicStorefrontPage({
     supabase
       .from("delivery_zones")
       .select(
-        "wilaya_code, home_delivery_price_dzd, office_pickup_price_dzd, free_delivery_min_order_dzd"
+        "wilaya_code, home_delivery_enabled, home_delivery_price_dzd, office_pickup_enabled, office_pickup_price_dzd, free_delivery_min_order_dzd"
       )
       .eq("store_id", store.id)
       .eq("is_active", true)

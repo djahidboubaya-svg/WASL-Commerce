@@ -125,7 +125,7 @@ export async function DELETE(
     const supabase = await createSupabaseServerClient();
     const { data: existing } = await supabase
       .from("product_images")
-      .select("id, storage_path")
+      .select("id, storage_path, is_primary")
       .eq("id", imageId)
       .eq("product_id", productId)
       .eq("merchant_id", tenant.merchantId)
@@ -141,6 +141,26 @@ export async function DELETE(
       .delete()
       .eq("id", imageId)
       .eq("merchant_id", tenant.merchantId);
+
+    // Promote the next remaining image as primary if the deleted image was primary
+    if (existing.is_primary) {
+      const { data: nextImg } = await supabase
+        .from("product_images")
+        .select("id")
+        .eq("product_id", productId)
+        .eq("merchant_id", tenant.merchantId)
+        .order("sort_order", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+
+      if (nextImg) {
+        await supabase
+          .from("product_images")
+          .update({ is_primary: true })
+          .eq("id", nextImg.id)
+          .eq("merchant_id", tenant.merchantId);
+      }
+    }
 
     return NextResponse.json({ deleted: true });
   } catch (err) {

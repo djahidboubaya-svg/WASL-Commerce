@@ -15,6 +15,7 @@ const adjustStockSchema = z.object({
   action: z.literal("adjust_stock"),
   warehouseId: z.string().uuid(),
   productId: z.string().uuid(),
+  variantId: z.string().uuid().nullable().optional(),
   quantityDelta: z.coerce.number().int().refine((v) => v !== 0, "Delta cannot be 0"),
   movementType: z
     .enum([
@@ -120,75 +121,36 @@ export async function POST(request: Request) {
       const {
         warehouseId,
         productId,
+        variantId,
         quantityDelta,
         movementType,
         lowStockThreshold,
         notes,
       } = parsed.data;
 
-      const { data: existing } = await supabase
-        .from("inventory")
-        .select("id, quantity_on_hand, quantity_reserved")
-        .eq("merchant_id", tenant.merchantId)
-        .eq("warehouse_id", warehouseId)
-        .eq("product_id", productId)
-        .is("variant_id", null)
-        .maybeSingle();
-
-      if (existing) {
-        const nextQty = existing.quantity_on_hand + quantityDelta;
-        if (nextQty < existing.quantity_reserved) {
-          return NextResponse.json(
-            { error: "Resulting stock cannot be lower than reserved quantity" },
-            { status: 400 }
-          );
+      const { data: rpcResult, error: rpcError } = await supabase.rpc(
+        "adjust_inventory_stock",
+        {
+          p_merchant_id: tenant.merchantId,
+          p_warehouse_id: warehouseId,
+          p_product_id: productId,
+          p_variant_id: variantId ?? null,
+          p_quantity_delta: quantityDelta,
+          p_movement_type: movementType,
+          p_low_stock_threshold: lowStockThreshold,
+          p_notes: notes || null,
+          p_actor_user_id: tenant.userId,
         }
+      );
 
-        const { error: updateErr } = await supabase
-          .from("inventory")
-          .update({
-            quantity_on_hand: nextQty,
-            low_stock_threshold: lowStockThreshold,
-          })
-          .eq("id", existing.id);
-
-        if (updateErr) {
-          return NextResponse.json({ error: updateErr.message }, { status: 500 });
-        }
-      } else {
-        if (quantityDelta < 0) {
-          return NextResponse.json(
-            { error: "Initial stock cannot be negative" },
-            { status: 400 }
-          );
-        }
-        const { error: insertErr } = await supabase.from("inventory").insert({
-          merchant_id: tenant.merchantId,
-          warehouse_id: warehouseId,
-          product_id: productId,
-          variant_id: null,
-          quantity_on_hand: quantityDelta,
-          quantity_reserved: 0,
-          low_stock_threshold: lowStockThreshold,
-        });
-
-        if (insertErr) {
-          return NextResponse.json({ error: insertErr.message }, { status: 500 });
-        }
+      if (rpcError) {
+        return NextResponse.json({ error: rpcError.message }, { status: 400 });
       }
 
-      await supabase.from("inventory_movements").insert({
-        merchant_id: tenant.merchantId,
-        warehouse_id: warehouseId,
-        product_id: productId,
-        movement_type: movementType,
-        quantity_delta: quantityDelta,
-        reference_type: "manual",
-        notes: notes || null,
-        created_by: tenant.userId,
-      });
-
-      return NextResponse.json({ adjusted: true }, { status: 201 });
+      return NextResponse.json(
+        { adjusted: true, inventory: rpcResult },
+        { status: 201 }
+      );
     }
 
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });
