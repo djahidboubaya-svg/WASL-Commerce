@@ -1,0 +1,28 @@
+name: Keep Render & Supabase Awake
+
+on:
+  schedule:
+    # Keep Render Free instance warm (spins down after 15m inactivity)
+    - cron: "*/14 * * * *"
+    # Daily lightweight DB check to prevent Supabase Free 7-day auto-pause
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping Render health endpoint
+        run: |
+          if [ "${{ github.event.schedule }}" = "0 9 * * *" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "Running daily Render + Supabase DB keep-alive..."
+            curl --fail --silent --show-error --max-time 60 "https://wasl-commerce.onrender.com/api/health?db=1"
+          else
+            echo "Running 14-minute Render keep-alive..."
+            curl --fail --silent --show-error --max-time 60 "https://wasl-commerce.onrender.com/api/health"
+          fi
+          echo ""
