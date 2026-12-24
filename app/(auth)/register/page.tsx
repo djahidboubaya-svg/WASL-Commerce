@@ -20,6 +20,7 @@ export default function RegisterPage() {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [confirmationSent, setConfirmationSent] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const configured = isSupabaseConfigured();
@@ -51,6 +52,17 @@ export default function RegisterPage() {
       const payload = await response.json();
       if (!response.ok) {
         setError(payload.error ?? "Registration failed");
+        return;
+      }
+
+      if (payload.signedIn) {
+        router.push("/dashboard");
+        router.refresh();
+        return;
+      }
+
+      if (payload.requiresEmailConfirmation) {
+        setConfirmationSent(true);
         return;
       }
 
@@ -90,6 +102,19 @@ export default function RegisterPage() {
               className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700"
             >
               {error}
+            </div>
+          )}
+
+          {confirmationSent && (
+            <div
+              role="status"
+              className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-relaxed font-medium text-emerald-800"
+            >
+              {locale === "ar"
+                ? "تم إنشاء حسابك ومساحة عمل مؤسستك بنجاح! يرجى فتح بريدك الإلكتروني وتأكيد الحساب قبل تسجيل الدخول."
+                : locale === "fr"
+                  ? "Votre compte et votre espace commercial ont été créés avec succès ! Veuillez confirmer votre e-mail avant de vous connecter."
+                  : "Your account and merchant workspace were created! Please check your email to confirm your account before signing in."}
             </div>
           )}
 
