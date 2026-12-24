@@ -1,8 +1,12 @@
 import React from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabasePublicClient } from "@/lib/supabase/server";
 import { StorefrontClient } from "@/components/storefront/StorefrontClient";
+
+// Cache public storefronts for 60s in Next.js ISR to protect Render Free RAM
+// and Supabase Free Egress during social media ad spikes.
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,
@@ -10,7 +14,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabasePublicClient();
   const { data: store } = await supabase
     .from("stores")
     .select("name, description, logo_url")
@@ -44,7 +48,7 @@ export default async function PublicStorefrontPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabasePublicClient();
 
   const { data: store } = await supabase
     .from("stores")

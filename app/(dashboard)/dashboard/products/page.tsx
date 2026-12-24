@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
 import { useI18n } from "@/lib/i18n/context";
 import { formatDzd, getProductImageUrl } from "@/lib/commercial/helpers";
+import { compressImageForUpload } from "@/lib/media/compressImage";
 
 interface VariantItem {
   id: string;
@@ -380,8 +381,9 @@ export default function ProductsPage() {
     setUploadingProductId(productId);
     setError(null);
     try {
+      const optimizedFile = await compressImageForUpload(file);
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", optimizedFile);
       const res = await fetch(`/api/products/${productId}/images`, {
         method: "POST",
         body: formData,

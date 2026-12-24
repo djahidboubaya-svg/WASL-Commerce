@@ -9,6 +9,9 @@ import {
   X,
   Package,
   Search,
+  Share2,
+  MessageCircle,
+  Check,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -74,6 +77,17 @@ interface StorefrontClientProps {
   deliveryZones?: PublicDeliveryZone[];
 }
 
+function buildAlgerianWhatsAppUrl(phone: string | null, message: string): string | null {
+  if (!phone) return null;
+  const digits = phone.replace(/[^0-9+]/g, "");
+  let normalized = digits.replace(/^\+/, "");
+  if (normalized.startsWith("0") && normalized.length === 10) {
+    normalized = `213${normalized.slice(1)}`;
+  }
+  if (normalized.length < 9) return null;
+  return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
+}
+
 export function StorefrontClient({
   store,
   categories,
@@ -83,6 +97,7 @@ export function StorefrontClient({
   const { locale } = useI18n();
   const [selectedCategory, setSelectedCategory] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [copiedLink, setCopiedLink] = useState(false);
   const [checkoutProduct, setCheckoutProduct] = useState<PublicProduct | null>(
     null
   );
@@ -228,6 +243,33 @@ export function StorefrontClient({
     }
   }
 
+  async function handleShareStore() {
+    if (typeof window === "undefined") return;
+    const url = window.location.href;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: store.name, url });
+        return;
+      } catch {
+        // User cancelled or share unavailable; fall back to copy
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // Ignore clipboard errors on restricted contexts
+    }
+  }
+
+  const headerWhatsAppUrl = buildAlgerianWhatsAppUrl(
+    store.contact_phone,
+    locale === "ar"
+      ? `مرحباً، أريد الاستفسار عن منتجات متجر ${store.name}`
+      : `Bonjour, je souhaite des informations sur les produits de ${store.name}`
+  );
+
   return (
     <div className="min-h-screen bg-canvas">
       <header className="sticky top-0 z-20 border-b border-border bg-surface/95 backdrop-blur-md">
@@ -251,6 +293,39 @@ export function StorefrontClient({
               <Truck className="h-3 w-3" />
               {locale === "ar" ? "الدفع عند الاستلام" : "COD 58 Wilayas"}
             </Badge>
+            {headerWhatsAppUrl && (
+              <a
+                href={headerWhatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
+                aria-label="WhatsApp"
+              >
+                <MessageCircle className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">WhatsApp</span>
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={handleShareStore}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-xs font-medium text-ink-muted hover:text-ink"
+              aria-label="Share store"
+            >
+              {copiedLink ? (
+                <Check className="h-3.5 w-3.5 text-emerald-600" />
+              ) : (
+                <Share2 className="h-3.5 w-3.5" />
+              )}
+              <span className="hidden sm:inline">
+                {copiedLink
+                  ? locale === "ar"
+                    ? "تم النسخ"
+                    : "Copié"
+                  : locale === "ar"
+                    ? "مشاركة"
+                    : "Partager"}
+              </span>
+            </button>
             <LanguageSwitcher />
           </div>
         </div>
@@ -334,6 +409,8 @@ export function StorefrontClient({
                       <img
                         src={imgUrl}
                         alt={p.name_ar}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
                       />
                     </div>
@@ -624,6 +701,29 @@ export function StorefrontClient({
                     ? "تأكيد الطلب — الدفع عند الاستلام"
                     : "Confirm COD Order"}
                 </Button>
+
+                {store.contact_phone && checkoutProduct && (
+                  <a
+                    href={
+                      buildAlgerianWhatsAppUrl(
+                        store.contact_phone,
+                        locale === "ar"
+                          ? `مرحباً، أريد طلب المنتج: ${checkoutProduct.name_ar} (${formatDzd(grandTotal)}) — الكمية: ${quantity}`
+                          : `Bonjour, je souhaite commander : ${checkoutProduct.name_fr || checkoutProduct.name_ar} (${formatDzd(grandTotal)}) — Qté: ${quantity}`
+                      ) ?? "#"
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-100"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    {locale === "ar"
+                      ? "أو اطلب مباشرة عبر واتساب"
+                      : locale === "fr"
+                        ? "Ou commander via WhatsApp"
+                        : "Or order via WhatsApp"}
+                  </a>
+                )}
               </form>
             )}
           </div>

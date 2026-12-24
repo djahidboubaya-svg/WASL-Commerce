@@ -32,6 +32,29 @@ export async function createSupabaseServerClient() {
 }
 
 /**
+ * Cookie-free anonymous Supabase client for ISR-cached public storefront pages.
+ * Allows Next.js to cache `/s/[slug]` in memory (revalidate = 60s), drastically
+ * reducing Render CPU/RAM usage and Supabase Free Tier egress during traffic spikes.
+ */
+export function createSupabasePublicClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!url || !anonKey) {
+    throw new Error(
+      "Supabase public environment variables are missing on the server."
+    );
+  }
+
+  return createClient(url, anonKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  });
+}
+
+/**
  * Server-only privileged client for atomic tenant provisioning (e.g. merchant registration).
  * NEVER import this file in client components.
  */
