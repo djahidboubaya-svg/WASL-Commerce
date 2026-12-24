@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { useI18n } from "@/lib/i18n/context";
-import { formatDzd } from "@/lib/commercial/helpers";
+import { formatDzd, getProductImageUrl } from "@/lib/commercial/helpers";
 import { ALGERIA_WILAYAS } from "@/lib/commercial/wilayas";
 
 interface PublicVariant {
@@ -23,6 +23,13 @@ interface PublicVariant {
   sku: string;
   attributes: Record<string, string>;
   price_override_dzd: number | null;
+}
+
+interface PublicImage {
+  id: string;
+  storage_path: string;
+  is_primary: boolean;
+  sort_order: number;
 }
 
 interface PublicProduct {
@@ -33,7 +40,15 @@ interface PublicProduct {
   description_ar: string | null;
   regular_price_dzd: number;
   promo_price_dzd: number | null;
+  product_images?: PublicImage[];
   product_variants?: PublicVariant[];
+}
+
+interface PublicDeliveryZone {
+  wilaya_code: string;
+  home_delivery_price_dzd: number;
+  office_pickup_price_dzd: number;
+  free_delivery_min_order_dzd: number | null;
 }
 
 interface PublicCategory {
@@ -52,12 +67,14 @@ interface StorefrontClientProps {
   };
   categories: PublicCategory[];
   products: PublicProduct[];
+  deliveryZones?: PublicDeliveryZone[];
 }
 
 export function StorefrontClient({
   store,
   categories,
   products,
+  deliveryZones = [],
 }: StorefrontClientProps) {
   const { locale } = useI18n();
   const [selectedCategory, setSelectedCategory] = useState<string>("");
@@ -98,6 +115,31 @@ export function StorefrontClient({
       checkoutProduct.promo_price_dzd ?? checkoutProduct.regular_price_dzd
     );
   }, [checkoutProduct, selectedVariantId]);
+
+  const subtotal = unitPrice * quantity;
+
+  const deliveryFee = useMemo(() => {
+    const zone = deliveryZones.find((z) => z.wilaya_code === wilayaCode);
+    if (!zone) return 0;
+    if (
+      zone.free_delivery_min_order_dzd !== null &&
+      subtotal >= Number(zone.free_delivery_min_order_dzd)
+    ) {
+      return 0;
+    }
+    return deliveryType === "office_pickup"
+      ? Number(zone.office_pickup_price_dzd ?? 0)
+      : Number(zone.home_delivery_price_dzd ?? 0);
+  }, [deliveryZones, wilayaCode, deliveryType, subtotal]);
+
+  const grandTotal = subtotal + deliveryFee;
+
+  function getPrimaryImage(product: PublicProduct): string | null {
+    const imgs = product.product_images ?? [];
+    if (imgs.length === 0) return null;
+    const primary = imgs.find((i) => i.is_primary) ?? imgs[0];
+    return getProductImageUrl(primary.storage_path);
+  }
 
   function openCheckout(product: PublicProduct) {
     setCheckoutProduct(product);
@@ -219,8 +261,19 @@ export function StorefrontClient({
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {visibleProducts.map((p) => {
               const effectivePrice = p.promo_price_dzd ?? p.regular_price_dzd;
+              const imgUrl = getPrimaryImage(p);
               return (
-                <Card key={p.id} className="flex flex-col justify-between">
+                <Card key={p.id} className="flex flex-col justify-between overflow-hidden">
+                  {imgUrl && (
+                    <div className="aspect-[4/3] w-full overflow-hidden bg-surface-subtle">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={imgUrl}
+                        alt={p.name_ar}
+                        className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                      />
+                    </div>
+                  )}
                   <CardContent className="flex flex-1 flex-col justify-between gap-4 p-5">
                     <div>
                       <div className="flex items-start justify-between gap-2">
@@ -349,13 +402,25 @@ export function StorefrontClient({
                     value={quantity}
                     onChange={(e) => setQuantity(Math.max(1, Number(e.target.value)))}
                   />
-                  <div className="flex flex-col justify-end rounded-xl bg-brand-soft px-3.5 py-2">
-                    <span className="text-[11px] text-ink-muted">
-                      {locale === "ar" ? "المجموع (COD)" : "Total (COD)"}
-                    </span>
-                    <span className="text-base font-bold text-brand">
-                      {formatDzd(unitPrice * quantity)}
-                    </span>
+                  <div className="flex flex-col justify-center rounded-xl bg-brand-soft px-3.5 py-2 text-xs">
+                    <div className="flex justify-between text-ink-muted">
+                      <span>{locale === "ar" ? "المنتج" : "Subtotal"}</span>
+                      <span>{formatDzd(subtotal)}</span>
+                    </div>
+                    <div className="flex justify-between text-ink-muted">
+                      <span>{locale === "ar" ? "التوصيل" : "Delivery"}</span>
+                      <span>
+                        {deliveryFee === 0
+                          ? locale === "ar"
+                            ? "مجاني"
+                            : "Free"
+                          : formatDzd(deliveryFee)}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex justify-between border-t border-emerald-200 pt-1 text-sm font-bold text-brand">
+                      <span>{locale === "ar" ? "المجموع" : "Total"}</span>
+                      <span>{formatDzd(grandTotal)}</span>
+                    </div>
                   </div>
                 </div>
 

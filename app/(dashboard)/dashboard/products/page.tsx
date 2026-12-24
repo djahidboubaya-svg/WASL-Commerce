@@ -12,13 +12,15 @@ import {
   Search,
   ChevronDown,
   ChevronUp,
+  ImagePlus,
+  X,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
 import { useI18n } from "@/lib/i18n/context";
-import { formatDzd } from "@/lib/commercial/helpers";
+import { formatDzd, getProductImageUrl } from "@/lib/commercial/helpers";
 
 interface VariantItem {
   id: string;
@@ -27,6 +29,13 @@ interface VariantItem {
   attributes: Record<string, string>;
   price_override_dzd: number | null;
   is_available: boolean;
+}
+
+interface ProductImageItem {
+  id: string;
+  storage_path: string;
+  is_primary: boolean;
+  sort_order: number;
 }
 
 interface ProductItem {
@@ -50,6 +59,7 @@ interface ProductItem {
     | { name_ar: string; name_fr: string | null }
     | { name_ar: string; name_fr: string | null }[]
     | null;
+  product_images?: ProductImageItem[];
   product_variants?: VariantItem[];
 }
 
@@ -98,6 +108,7 @@ export default function ProductsPage() {
   const [variantColor, setVariantColor] = useState("");
   const [variantPrice, setVariantPrice] = useState("");
   const [addingVariant, setAddingVariant] = useState(false);
+  const [uploadingProductId, setUploadingProductId] = useState<string | null>(null);
 
   const t = {
     ar: {
@@ -360,6 +371,45 @@ export default function ProductsPage() {
     await loadData();
   }
 
+  async function handleImageUpload(
+    productId: string,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingProductId(productId);
+    setError(null);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch(`/api/products/${productId}/images`, {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Upload failed");
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Upload error");
+    } finally {
+      setUploadingProductId(null);
+      e.target.value = "";
+    }
+  }
+
+  async function handleImageDelete(productId: string, imageId: string) {
+    const res = await fetch(
+      `/api/products/${productId}/images?imageId=${encodeURIComponent(imageId)}`,
+      { method: "DELETE" }
+    );
+    if (!res.ok) {
+      const data = await res.json();
+      setError(data.error ?? "Failed to delete image");
+      return;
+    }
+    await loadData();
+  }
+
   function getStoreName(p: ProductItem) {
     if (!p.stores) return "";
     const rel = Array.isArray(p.stores) ? p.stores[0] : p.stores;
@@ -586,6 +636,7 @@ export default function ProductsPage() {
         <div className="flex flex-col gap-4">
           {filteredProducts.map((p) => {
             const variants = p.product_variants ?? [];
+            const images = p.product_images ?? [];
             const expanded = expandedProductId === p.id;
             const effectivePrice = p.promo_price_dzd ?? p.regular_price_dzd;
             const margin =
@@ -629,6 +680,48 @@ export default function ProductsPage() {
                             SKU: {p.sku}
                           </span>
                         )}
+                      </div>
+
+                      {/* Product Images Strip & Upload */}
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        {images.map((img) => (
+                          <div
+                            key={img.id}
+                            className="group relative h-14 w-14 overflow-hidden rounded-xl border border-border bg-surface-subtle"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={getProductImageUrl(img.storage_path)}
+                              alt={p.name_ar}
+                              className="h-full w-full object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleImageDelete(p.id, img.id)}
+                              className="absolute end-0.5 top-0.5 rounded-full bg-slate-900/70 p-0.5 text-white opacity-0 transition-opacity group-hover:opacity-100"
+                              aria-label="Delete image"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ))}
+                        <label className="inline-flex h-14 cursor-pointer items-center gap-1.5 rounded-xl border border-dashed border-border-strong px-3 text-xs font-medium text-ink-muted hover:border-brand hover:text-brand">
+                          <ImagePlus className="h-4 w-4" />
+                          <span>
+                            {uploadingProductId === p.id
+                              ? "..."
+                              : locale === "ar"
+                                ? "إضافة صورة"
+                                : "Add photo"}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/avif"
+                            className="hidden"
+                            disabled={uploadingProductId === p.id}
+                            onChange={(e) => handleImageUpload(p.id, e)}
+                          />
+                        </label>
                       </div>
                     </div>
 

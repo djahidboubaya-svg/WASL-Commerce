@@ -19,3 +19,12 @@ export function formatDzd(value: number | string | null | undefined): string {
     maximumFractionDigits: 2,
   }).format(num)} DZD`;
 }
+
+export function getProductImageUrl(storagePath: string): string {
+  if (!storagePath) return "";
+  if (storagePath.startsWith("http://") || storagePath.startsWith("https://")) {
+    return storagePath;
+  }
+  const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  return `${baseUrl}/storage/v1/object/public/product-images/${storagePath}`;
+}

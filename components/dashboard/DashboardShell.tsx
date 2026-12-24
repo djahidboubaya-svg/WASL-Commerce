@@ -17,6 +17,7 @@ import {
   Users,
   BarChart3,
   ShieldAlert,
+  Truck,
 } from "lucide-react";
 import { WaslLogo } from "@/components/brand/WaslLogo";
 import { Badge } from "@/components/ui/Badge";
@@ -87,6 +88,12 @@ export function DashboardShell({
       href: "/dashboard/inventory",
       label: dict.nav.inventory,
       icon: Warehouse,
+      exact: false,
+    },
+    {
+      href: "/dashboard/delivery",
+      label: dict.nav.logistics,
+      icon: Truck,
       exact: false,
     },
   ];

@@ -22,7 +22,7 @@ export default async function PublicStorefrontPage({
     notFound();
   }
 
-  const [categoriesRes, productsRes] = await Promise.all([
+  const [categoriesRes, productsRes, zonesRes] = await Promise.all([
     supabase
       .from("product_categories")
       .select("id, name_ar, name_fr")
@@ -32,12 +32,20 @@ export default async function PublicStorefrontPage({
     supabase
       .from("products")
       .select(
-        "id, category_id, name_ar, name_fr, description_ar, regular_price_dzd, promo_price_dzd, product_variants(id, sku, attributes, price_override_dzd)"
+        "id, category_id, name_ar, name_fr, description_ar, regular_price_dzd, promo_price_dzd, product_images(id, storage_path, is_primary, sort_order), product_variants(id, sku, attributes, price_override_dzd)"
       )
       .eq("store_id", store.id)
       .eq("is_available", true)
       .order("is_featured", { ascending: false })
       .order("created_at", { ascending: false }),
+    supabase
+      .from("delivery_zones")
+      .select(
+        "wilaya_code, home_delivery_price_dzd, office_pickup_price_dzd, free_delivery_min_order_dzd"
+      )
+      .eq("store_id", store.id)
+      .eq("is_active", true)
+      .is("commune_name", null),
   ]);
 
   return (
@@ -51,6 +59,7 @@ export default async function PublicStorefrontPage({
       }}
       categories={categoriesRes.data ?? []}
       products={(productsRes.data ?? []) as never}
+      deliveryZones={zonesRes.data ?? []}
     />
   );
 }

@@ -73,7 +73,7 @@ export async function PATCH(
       .eq("id", id)
       .eq("merchant_id", tenant.merchantId)
       .select(
-        "id, store_id, category_id, name_ar, name_fr, slug, description_ar, description_fr, sku, barcode, regular_price_dzd, promo_price_dzd, cost_price_dzd, is_available, is_featured, created_at, stores(name), product_categories(name_ar, name_fr), product_variants(id, sku, barcode, attributes, price_override_dzd, is_available, created_at)"
+        "id, store_id, category_id, name_ar, name_fr, slug, description_ar, description_fr, sku, barcode, regular_price_dzd, promo_price_dzd, cost_price_dzd, is_available, is_featured, created_at, stores(name), product_categories(name_ar, name_fr), product_images(id, storage_path, is_primary, sort_order), product_variants(id, sku, barcode, attributes, price_override_dzd, is_available, created_at)"
       )
       .single();
 
