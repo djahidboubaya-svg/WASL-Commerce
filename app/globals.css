@@ -8,6 +8,10 @@
  * Switchable via data-theme="casbah" or data-theme="sahara" on <html>
  * ============================================================================ */
 :root {
+  --font-ibm-arabic: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-jakarta: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-jetbrains-mono: "JetBrains Mono", monospace;
+
   --wasl-canvas: #F8F7F4;
   --wasl-surface: #FFFFFF;
   --wasl-surface-subtle: #F1F5F9;
