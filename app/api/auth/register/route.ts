@@ -24,6 +24,35 @@ function hasConfiguredServiceRoleKey(): boolean {
   return Boolean(key && key !== "YOUR_SUPABASE_SERVICE_ROLE_KEY");
 }
 
+function resolveAppOrigin(request: Request): string {
+  const forwardedHost = request.headers
+    .get("x-forwarded-host")
+    ?.split(",")[0]
+    ?.trim();
+  const forwardedProto =
+    request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
+
+  if (
+    forwardedHost &&
+    !forwardedHost.startsWith("localhost") &&
+    !forwardedHost.startsWith("127.0.0.1")
+  ) {
+    return `${forwardedProto}://${forwardedHost}`;
+  }
+
+  const envUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "");
+  if (envUrl && !envUrl.includes("localhost")) {
+    return envUrl;
+  }
+
+  const requestOrigin = new URL(request.url).origin;
+  if (!requestOrigin.includes("localhost")) {
+    return requestOrigin;
+  }
+
+  return envUrl || requestOrigin;
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
@@ -78,11 +107,13 @@ export async function POST(request: Request) {
     }
 
     const supabase = await createSupabaseServerClient();
+    const emailRedirectTo = `${resolveAppOrigin(request)}/auth/callback?next=/dashboard`;
     const { data: authData, error: authError } = await supabase.auth.signUp({
       email,
       password,
       options: {
         data: userMetadata,
+        emailRedirectTo,
       },
     });
 
