@@ -16,6 +16,7 @@ import {
   ShoppingBag,
   Users,
   BarChart3,
+  ShieldAlert,
 } from "lucide-react";
 import { WaslLogo } from "@/components/brand/WaslLogo";
 import { Badge } from "@/components/ui/Badge";
@@ -29,6 +30,7 @@ interface DashboardShellProps {
   merchantName: string;
   email: string;
   role: string;
+  isSuperAdmin?: boolean;
   children: React.ReactNode;
 }
 
@@ -36,6 +38,7 @@ export function DashboardShell({
   merchantName,
   email,
   role,
+  isSuperAdmin = false,
   children,
 }: DashboardShellProps) {
   const pathname = usePathname();
@@ -74,11 +77,21 @@ export function DashboardShell({
       icon: Package,
       exact: false,
     },
+    {
+      href: "/dashboard/orders",
+      label: dict.nav.orders,
+      icon: ShoppingBag,
+      exact: false,
+    },
+    {
+      href: "/dashboard/inventory",
+      label: dict.nav.inventory,
+      icon: Warehouse,
+      exact: false,
+    },
   ];
 
   const upcomingNav = [
-    { label: dict.nav.inventory, icon: Warehouse, phase: "P3" },
-    { label: dict.nav.orders, icon: ShoppingBag, phase: "P3" },
     { label: dict.nav.customers, icon: Users, phase: "P4" },
     { label: dict.nav.analytics, icon: BarChart3, phase: "P4" },
   ];
@@ -150,6 +163,21 @@ export function DashboardShell({
               </Link>
             );
           })}
+
+          {isSuperAdmin && (
+            <Link
+              href="/admin"
+              onClick={() => setMobileOpen(false)}
+              className="mt-3 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100"
+            >
+              <ShieldAlert className="h-4 w-4 shrink-0" />
+              <span>
+                {locale === "ar"
+                  ? "لوحة مدير المنصة"
+                  : "Platform Super Admin"}
+              </span>
+            </Link>
+          )}
 
           <div className="mt-4 px-3.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
             {locale === "ar"
@@ -230,10 +258,10 @@ export function DashboardShell({
             </button>
             <Badge variant="brand" className="hidden sm:inline-flex">
               {locale === "ar"
-                ? "المرحلة 2 — النواة التجارية مفعّلة"
+                ? "المرحلة 3 — المتجر العام والطلبات والمخزون"
                 : locale === "fr"
-                  ? "Phase 2 — Cœur Commercial Actif"
-                  : "Phase 2 — Commercial Core Active"}
+                  ? "Phase 3 — Boutique, Commandes & Stocks"
+                  : "Phase 3 — Storefront, Orders & Inventory"}
             </Badge>
           </div>
 

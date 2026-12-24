@@ -1,0 +1,446 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import {
+  ShoppingBag,
+  Phone,
+  CheckCircle2,
+  Truck,
+  X,
+  Package,
+} from "lucide-react";
+import { Card, CardContent } from "@/components/ui/Card";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
+import { useI18n } from "@/lib/i18n/context";
+import { formatDzd } from "@/lib/commercial/helpers";
+import { ALGERIA_WILAYAS } from "@/lib/commercial/wilayas";
+
+interface PublicVariant {
+  id: string;
+  sku: string;
+  attributes: Record<string, string>;
+  price_override_dzd: number | null;
+}
+
+interface PublicProduct {
+  id: string;
+  category_id: string | null;
+  name_ar: string;
+  name_fr: string | null;
+  description_ar: string | null;
+  regular_price_dzd: number;
+  promo_price_dzd: number | null;
+  product_variants?: PublicVariant[];
+}
+
+interface PublicCategory {
+  id: string;
+  name_ar: string;
+  name_fr: string | null;
+}
+
+interface StorefrontClientProps {
+  store: {
+    id: string;
+    name: string;
+    slug: string;
+    description: string | null;
+    contact_phone: string | null;
+  };
+  categories: PublicCategory[];
+  products: PublicProduct[];
+}
+
+export function StorefrontClient({
+  store,
+  categories,
+  products,
+}: StorefrontClientProps) {
+  const { locale } = useI18n();
+  const [selectedCategory, setSelectedCategory] = useState<string>("");
+  const [checkoutProduct, setCheckoutProduct] = useState<PublicProduct | null>(
+    null
+  );
+  const [selectedVariantId, setSelectedVariantId] = useState<string>("");
+  const [quantity, setQuantity] = useState(1);
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [wilayaCode, setWilayaCode] = useState("16");
+  const [communeName, setCommuneName] = useState("");
+  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [deliveryType, setDeliveryType] = useState<
+    "home_delivery" | "office_pickup"
+  >("home_delivery");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmedOrder, setConfirmedOrder] = useState<{
+    orderNumber: string;
+    totalDzd: number;
+  } | null>(null);
+
+  const visibleProducts = useMemo(() => {
+    if (!selectedCategory) return products;
+    return products.filter((p) => p.category_id === selectedCategory);
+  }, [products, selectedCategory]);
+
+  const unitPrice = useMemo(() => {
+    if (!checkoutProduct) return 0;
+    const variant = (checkoutProduct.product_variants ?? []).find(
+      (v) => v.id === selectedVariantId
+    );
+    if (variant && variant.price_override_dzd !== null) {
+      return Number(variant.price_override_dzd);
+    }
+    return Number(
+      checkoutProduct.promo_price_dzd ?? checkoutProduct.regular_price_dzd
+    );
+  }, [checkoutProduct, selectedVariantId]);
+
+  function openCheckout(product: PublicProduct) {
+    setCheckoutProduct(product);
+    setSelectedVariantId(product.product_variants?.[0]?.id ?? "");
+    setQuantity(1);
+    setError(null);
+    setConfirmedOrder(null);
+  }
+
+  async function handleOrderSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!checkoutProduct) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/storefront/${store.slug}/order`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productId: checkoutProduct.id,
+          variantId: selectedVariantId || null,
+          quantity,
+          customerName,
+          customerPhone,
+          wilayaCode,
+          communeName,
+          deliveryAddress,
+          deliveryType,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Order failed");
+      setConfirmedOrder({
+        orderNumber: data.order.orderNumber,
+        totalDzd: data.order.totalDzd,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-canvas">
+      <header className="sticky top-0 z-20 border-b border-border bg-surface/95 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-white">
+              <ShoppingBag className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-base font-bold text-ink">{store.name}</h1>
+              {store.contact_phone && (
+                <p className="inline-flex items-center gap-1 text-xs text-ink-muted">
+                  <Phone className="h-3 w-3" />
+                  {store.contact_phone}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge variant="brand" className="hidden sm:inline-flex">
+              <Truck className="h-3 w-3" />
+              {locale === "ar" ? "الدفع عند الاستلام" : "COD 58 Wilayas"}
+            </Badge>
+            <LanguageSwitcher />
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4 py-8">
+        {store.description && (
+          <p className="mb-6 text-sm text-ink-muted">{store.description}</p>
+        )}
+
+        {categories.length > 0 && (
+          <div className="mb-6 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedCategory("")}
+              className={`rounded-full border px-4 py-1.5 text-xs font-medium transition-colors ${
+                selectedCategory === ""
+                  ? "border-brand bg-brand text-white"
+                  : "border-border bg-surface text-ink-muted hover:text-ink"
+              }`}
+            >
+              {locale === "ar" ? "الكل" : locale === "fr" ? "Tout" : "All"}
+            </button>
+            {categories.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setSelectedCategory(c.id)}
+                className={`rounded-full border px-4 py-1.5 text-xs font-medium transition-colors ${
+                  selectedCategory === c.id
+                    ? "border-brand bg-brand text-white"
+                    : "border-border bg-surface text-ink-muted hover:text-ink"
+                }`}
+              >
+                {locale === "fr" && c.name_fr ? c.name_fr : c.name_ar}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {visibleProducts.length === 0 ? (
+          <Card>
+            <CardContent className="flex flex-col items-center py-14 text-center">
+              <Package className="h-8 w-8 text-ink-subtle" />
+              <p className="mt-3 text-sm text-ink-muted">
+                {locale === "ar"
+                  ? "لا توجد منتجات متاحة حالياً في هذا المتجر."
+                  : "No products available yet in this store."}
+              </p>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleProducts.map((p) => {
+              const effectivePrice = p.promo_price_dzd ?? p.regular_price_dzd;
+              return (
+                <Card key={p.id} className="flex flex-col justify-between">
+                  <CardContent className="flex flex-1 flex-col justify-between gap-4 p-5">
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <h2 className="text-base font-bold text-ink">
+                          {locale === "fr" && p.name_fr ? p.name_fr : p.name_ar}
+                        </h2>
+                        {p.promo_price_dzd !== null && (
+                          <Badge variant="amber">Promo</Badge>
+                        )}
+                      </div>
+                      {p.description_ar && (
+                        <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-ink-muted">
+                          {p.description_ar}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex items-end justify-between border-t border-border pt-4">
+                      <div>
+                        <p className="text-lg font-bold text-brand">
+                          {formatDzd(effectivePrice)}
+                        </p>
+                        {p.promo_price_dzd !== null && (
+                          <p className="text-xs text-ink-subtle line-through">
+                            {formatDzd(p.regular_price_dzd)}
+                          </p>
+                        )}
+                      </div>
+                      <Button size="sm" onClick={() => openCheckout(p)}>
+                        {locale === "ar"
+                          ? "اطلب الآن"
+                          : locale === "fr"
+                            ? "Commander"
+                            : "Order Now"}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </main>
+
+      {/* COD Checkout Modal */}
+      {checkoutProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-surface p-6 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-bold text-ink">
+                {checkoutProduct.name_ar}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCheckoutProduct(null)}
+                className="rounded-lg p-1 text-ink-muted hover:bg-surface-subtle"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {confirmedOrder ? (
+              <div className="flex flex-col items-center gap-3 py-6 text-center">
+                <div className="rounded-full bg-brand-soft p-3 text-brand">
+                  <CheckCircle2 className="h-8 w-8" />
+                </div>
+                <h4 className="text-lg font-bold text-ink">
+                  {locale === "ar"
+                    ? "تم استلام طلبك بنجاح!"
+                    : "Order received successfully!"}
+                </h4>
+                <p className="text-sm text-ink-muted">
+                  {locale === "ar" ? "رقم الطلب:" : "Order #:"}{" "}
+                  <code className="font-mono font-bold text-ink">
+                    {confirmedOrder.orderNumber}
+                  </code>
+                </p>
+                <p className="text-base font-bold text-brand">
+                  {formatDzd(confirmedOrder.totalDzd)}
+                </p>
+                <Button
+                  className="mt-2"
+                  onClick={() => setCheckoutProduct(null)}
+                >
+                  {locale === "ar" ? "متابعة التسوق" : "Continue Shopping"}
+                </Button>
+              </div>
+            ) : (
+              <form onSubmit={handleOrderSubmit} className="flex flex-col gap-3.5">
+                {error && (
+                  <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                    {error}
+                  </div>
+                )}
+
+                {checkoutProduct.product_variants &&
+                  checkoutProduct.product_variants.length > 0 && (
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-sm font-medium text-ink">
+                        {locale === "ar" ? "اختر الخيار / المتغير" : "Variant"}
+                      </label>
+                      <select
+                        value={selectedVariantId}
+                        onChange={(e) => setSelectedVariantId(e.target.value)}
+                        className="h-10 rounded-xl border border-border-strong bg-surface px-3 text-sm text-ink"
+                      >
+                        {checkoutProduct.product_variants.map((v) => (
+                          <option key={v.id} value={v.id}>
+                            {Object.values(v.attributes ?? {}).join(" / ") || v.sku}
+                            {v.price_override_dzd !== null
+                              ? ` — ${formatDzd(v.price_override_dzd)}`
+                              : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                <div className="grid grid-cols-2 gap-3">
+                  <Input
+                    label={locale === "ar" ? "الكمية" : "Qty"}
+                    type="number"
+                    min={1}
+                    max={100}
+                    required
+                    value={quantity}
+                    onChange={(e) => setQuantity(Math.max(1, Number(e.target.value)))}
+                  />
+                  <div className="flex flex-col justify-end rounded-xl bg-brand-soft px-3.5 py-2">
+                    <span className="text-[11px] text-ink-muted">
+                      {locale === "ar" ? "المجموع (COD)" : "Total (COD)"}
+                    </span>
+                    <span className="text-base font-bold text-brand">
+                      {formatDzd(unitPrice * quantity)}
+                    </span>
+                  </div>
+                </div>
+
+                <Input
+                  label={locale === "ar" ? "الاسم الكامل" : "Full Name"}
+                  required
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                />
+
+                <Input
+                  label={locale === "ar" ? "رقم الهاتف (الجزائر)" : "Phone (Algeria)"}
+                  type="tel"
+                  required
+                  placeholder="0770123456"
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                />
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-sm font-medium text-ink">
+                      {locale === "ar" ? "الولاية" : "Wilaya"}
+                    </label>
+                    <select
+                      value={wilayaCode}
+                      onChange={(e) => setWilayaCode(e.target.value)}
+                      className="h-10 rounded-xl border border-border-strong bg-surface px-3 text-sm text-ink"
+                    >
+                      {ALGERIA_WILAYAS.map((w) => (
+                        <option key={w.code} value={w.code}>
+                          {w.code} - {locale === "ar" ? w.nameAr : w.nameFr}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <Input
+                    label={locale === "ar" ? "البلدية" : "Commune"}
+                    required
+                    value={communeName}
+                    onChange={(e) => setCommuneName(e.target.value)}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-sm font-medium text-ink">
+                    {locale === "ar" ? "نوع التوصيل" : "Delivery Type"}
+                  </label>
+                  <select
+                    value={deliveryType}
+                    onChange={(e) =>
+                      setDeliveryType(
+                        e.target.value as "home_delivery" | "office_pickup"
+                      )
+                    }
+                    className="h-10 rounded-xl border border-border-strong bg-surface px-3 text-sm text-ink"
+                  >
+                    <option value="home_delivery">
+                      {locale === "ar" ? "توصيل إلى المنزل" : "Home Delivery"}
+                    </option>
+                    <option value="office_pickup">
+                      {locale === "ar"
+                        ? "استلام من المكتب (Stop Desk)"
+                        : "Office Pickup (Stop Desk)"}
+                    </option>
+                  </select>
+                </div>
+
+                <Input
+                  label={locale === "ar" ? "العنوان الكامل" : "Delivery Address"}
+                  required
+                  value={deliveryAddress}
+                  onChange={(e) => setDeliveryAddress(e.target.value)}
+                />
+
+                <Button type="submit" isLoading={submitting} className="mt-2 w-full">
+                  {locale === "ar"
+                    ? "تأكيد الطلب — الدفع عند الاستلام"
+                    : "Confirm COD Order"}
+                </Button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

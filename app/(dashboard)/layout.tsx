@@ -1,5 +1,6 @@
 import React from "react";
 import { redirect } from "next/navigation";
+import { isCurrentUserPlatformAdmin } from "@/lib/auth/admin";
 import { AuthorizationError, requireTenantContext } from "@/lib/auth/tenant";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 
@@ -18,11 +19,14 @@ export default async function DashboardLayout({
     throw err;
   }
 
+  const isSuperAdmin = await isCurrentUserPlatformAdmin();
+
   return (
     <DashboardShell
       merchantName={tenant.merchantName}
       email={tenant.email}
       role={tenant.role}
+      isSuperAdmin={isSuperAdmin}
     >
       {children}
     </DashboardShell>

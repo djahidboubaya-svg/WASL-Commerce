@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Store, Plus, Trash2, Pencil, Phone, Mail, CheckCircle2 } from "lucide-react";
+import { Store, Plus, Trash2, Pencil, Phone, Mail, CheckCircle2, ExternalLink } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -398,6 +398,17 @@ export default function StoresPage() {
                         <CheckCircle2 className="h-3 w-3" />
                         COD
                       </Badge>
+                    )}
+                    {store.status === "active" && (
+                      <a
+                        href={`/s/${store.slug}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        {locale === "ar" ? "فتح المتجر العام" : "Open Storefront"}
+                      </a>
                     )}
                   </div>
                 </CardContent>
