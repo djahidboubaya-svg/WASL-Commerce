@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: wasl-commerce
+    runtime: node
+    region: frankfurt
+    plan: free
+    buildCommand: npm install && npx prisma generate && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_PUBLIC_APP_NAME
+        value: "WASL Commerce"
+      - key: NEXT_PUBLIC_DEFAULT_LOCALE
+        value: "ar"
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        value: "https://pnxenfntcizzsmmumgrf.supabase.co"
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        value: "sb_publishable__jfbUnHMPxD62xgKrj9_hQ_bEMkd1nH"
+      - key: DELIVERY_PROVIDER_MODE
+        value: "mock"
+      - key: AI_ASSISTANT_ENABLED
+        value: "false"
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false

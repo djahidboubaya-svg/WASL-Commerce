@@ -1,0 +1,62 @@
+{
+  "brand": {
+    "name": "WASL Commerce",
+    "tagline": "Votre commerce. Votre réseau. Votre croissance.",
+    "badge": "Écosystème de commerce numérique algérien"
+  },
+  "nav": {
+    "home": "Accueil",
+    "businessCenter": "Centre d'affaires",
+    "stores": "Boutiques",
+    "products": "Produits",
+    "inventory": "Stocks & Entrepôts",
+    "orders": "Ventes & Commandes",
+    "customers": "Clients",
+    "suppliers": "Fournisseurs & Achats",
+    "marketing": "Marketing & Promos",
+    "analytics": "Business Intelligence",
+    "logistics": "Configuration Livraison",
+    "settings": "Paramètres & Rôles",
+    "login": "Connexion",
+    "register": "Créer un compte marchand",
+    "logout": "Déconnexion"
+  },
+  "landing": {
+    "heroTitle": "L'environnement complet pour piloter votre commerce en Algérie",
+    "heroSubtitle": "Boutiques indépendantes, gestion de stocks multi-entrepôts, commandes structurées et analytique conçue pour les 58 wilayas — totalement autonome et prête pour l'intégration logistique future.",
+    "ctaPrimary": "Créer mon espace marchand",
+    "ctaSecondary": "Connexion marchand",
+    "phaseBadge": "Phase 1 — Fondation technique & sécurité",
+    "pillarsTitle": "Les trois piliers de WASL Commerce",
+    "pillar1Title": "Écosystème commercial autonome",
+    "pillar1Desc": "Pilotez boutiques, produits, stocks, clients, fournisseurs et commandes sans dépendance obligatoire envers un transporteur.",
+    "pillar2Title": "Intelligence commerciale algérienne",
+    "pillar2Desc": "Indicateurs réels par wilaya et commune, suivi des annulations et séparation stricte entre chiffre d'affaires et marges.",
+    "pillar3Title": "Intégration logistique modulaire",
+    "pillar3Desc": "Couche d'adaptateurs isolée avec fournisseur Mock pour connecter WASL Delivery ultérieurement sans réécrire le cœur métier."
+  },
+  "auth": {
+    "loginTitle": "Connexion à l'espace marchand",
+    "loginSubtitle": "Accédez à votre centre d'affaires et aux boutiques autorisées pour votre rôle.",
+    "registerTitle": "Créer une nouvelle organisation commerciale",
+    "registerSubtitle": "Créez votre compte propriétaire et un espace multi-tenant strictement isolé.",
+    "fullName": "Nom complet",
+    "businessName": "Nom de l'entreprise ou enseigne",
+    "email": "Adresse e-mail professionnelle",
+    "phone": "Numéro de téléphone (Algérie)",
+    "password": "Mot de passe",
+    "submitLogin": "Se connecter",
+    "submitRegister": "Créer le compte et l'organisation",
+    "noAccount": "Pas encore de compte ?",
+    "hasAccount": "Déjà inscrit ?",
+    "supabaseNotConfigured": "Note technique : les variables Supabase ne sont pas encore configurées localement. Renseignez votre projet indépendant dans .env.local pour activer l'authentification réelle."
+  },
+  "dashboard": {
+    "welcome": "Centre d'affaires",
+    "tenantIsolated": "Isolation multi-tenant active (RLS)",
+    "phase1Notice": "Fondation Phase 1 prête : authentification, RBAC, isolation tenant et schéma PostgreSQL. Les modules métiers seront activés à partir de la Phase 2.",
+    "activeRole": "Rôle actif",
+    "organization": "Organisation",
+    "modulesRoadmap": "Feuille de route des modules"
+  }
+}

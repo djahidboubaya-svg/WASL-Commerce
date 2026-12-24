@@ -1,0 +1,68 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================================
+ * WASL Commerce — Original Design System Tokens
+ * Direction 1 (Default): Atlas Obsidian & Emerald
+ * Switchable via data-theme="casbah" or data-theme="sahara" on <html>
+ * ============================================================================ */
+:root {
+  --wasl-canvas: #F8F7F4;
+  --wasl-surface: #FFFFFF;
+  --wasl-surface-subtle: #F1F5F9;
+
+  --wasl-ink: #0F172A;
+  --wasl-ink-muted: #475569;
+  --wasl-ink-subtle: #64748B;
+
+  --wasl-brand: #047857;
+  --wasl-brand-hover: #065F46;
+  --wasl-brand-soft: #ECFDF5;
+  --wasl-brand-fg: #FFFFFF;
+
+  --wasl-border: #E2E8F0;
+  --wasl-border-strong: #CBD5E1;
+}
+
+/* Alternative Direction 2: Casbah Terracotta & Indigo */
+[data-theme="casbah"] {
+  --wasl-canvas: #FAF8F5;
+  --wasl-surface: #FFFFFF;
+  --wasl-surface-subtle: #F4EFEA;
+  --wasl-ink: #1E3A5F;
+  --wasl-brand: #C2410C;
+  --wasl-brand-hover: #9A3412;
+  --wasl-brand-soft: #FFF7ED;
+}
+
+/* Alternative Direction 3: Sahara Minimal & Cobalt */
+[data-theme="sahara"] {
+  --wasl-canvas: #FFFFFF;
+  --wasl-surface: #FFFFFF;
+  --wasl-surface-subtle: #F8FAFC;
+  --wasl-ink: #111827;
+  --wasl-brand: #1D4ED8;
+  --wasl-brand-hover: #1E40AF;
+  --wasl-brand-soft: #EFF6FF;
+}
+
+@layer base {
+  html {
+    background-color: var(--wasl-canvas);
+    color: var(--wasl-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--wasl-canvas);
+    color: var(--wasl-ink);
+  }
+}
+
+/* Tabular numerals for DZD financial figures, SKUs, and order metrics */
+.tabular-nums-dzd {
+  font-variant-numeric: tabular-nums;
+}

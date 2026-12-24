@@ -1,0 +1,62 @@
+{
+  "brand": {
+    "name": "WASL Commerce",
+    "tagline": "Your Commerce. Your Network. Your Growth.",
+    "badge": "Algerian Digital Commerce Ecosystem"
+  },
+  "nav": {
+    "home": "Home",
+    "businessCenter": "Business Center",
+    "stores": "Stores",
+    "products": "Products",
+    "inventory": "Inventory & Warehouses",
+    "orders": "Sales & Orders",
+    "customers": "Customers",
+    "suppliers": "Suppliers & Purchasing",
+    "marketing": "Marketing & Promos",
+    "analytics": "Business Intelligence",
+    "logistics": "Delivery Configuration",
+    "settings": "Settings & Roles",
+    "login": "Sign In",
+    "register": "Create Merchant Account",
+    "logout": "Sign Out"
+  },
+  "landing": {
+    "heroTitle": "The complete commercial operating system for Algerian businesses",
+    "heroSubtitle": "Independent storefronts, multi-warehouse inventory, structured order workflows, and 58-wilaya business intelligence — fully standalone and ready for future logistics integration.",
+    "ctaPrimary": "Start Your Merchant Workspace",
+    "ctaSecondary": "Merchant Sign In",
+    "phaseBadge": "Phase 1 — Technical & Security Foundation",
+    "pillarsTitle": "The Three Pillars of WASL Commerce",
+    "pillar1Title": "Independent Commercial Ecosystem",
+    "pillar1Desc": "Manage stores, products, inventory, customers, suppliers, and orders with zero forced dependency on any delivery provider.",
+    "pillar2Title": "Algerian Business Intelligence",
+    "pillar2Desc": "Real sales indicators across 58 wilayas and communes, cancellation analysis, and strict separation of revenue, margin, and profit.",
+    "pillar3Title": "Adapter-Based Future Logistics",
+    "pillar3Desc": "Isolated delivery adapter contracts and mock provider ready for future WASL Delivery integration without altering the commercial core."
+  },
+  "auth": {
+    "loginTitle": "Sign in to your merchant workspace",
+    "loginSubtitle": "Access your Business Center and authorized stores based on your role.",
+    "registerTitle": "Create a new commercial organization",
+    "registerSubtitle": "Register your owner account and provision a strictly isolated multi-tenant workspace.",
+    "fullName": "Full Name",
+    "businessName": "Business or Trade Name",
+    "email": "Work Email",
+    "phone": "Phone Number (Algeria)",
+    "password": "Password",
+    "submitLogin": "Sign In",
+    "submitRegister": "Create Account & Organization",
+    "noAccount": "Don't have an account yet?",
+    "hasAccount": "Already have an account?",
+    "supabaseNotConfigured": "Technical note: Supabase environment variables are not configured locally yet. Add your independent Supabase project credentials in .env.local to enable live authentication."
+  },
+  "dashboard": {
+    "welcome": "Business Center",
+    "tenantIsolated": "Multi-tenant Isolation Active (RLS)",
+    "phase1Notice": "Phase 1 Foundation active: Authentication, RBAC, tenant isolation, and PostgreSQL schema are ready. Operational modules unlock starting in Phase 2.",
+    "activeRole": "Active Role",
+    "organization": "Organization",
+    "modulesRoadmap": "Commercial Modules Roadmap"
+  }
+}

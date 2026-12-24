@@ -1,0 +1,153 @@
+// ============================================================================
+// WASL Commerce — Prisma Schema (Phase 1 Foundation)
+// Maps to the independent WASL Commerce PostgreSQL database on Supabase.
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum PlatformRole {
+  user
+  super_admin
+
+  @@map("platform_role")
+}
+
+enum MerchantRole {
+  business_owner
+  store_manager
+  sales_manager
+  inventory_manager
+  warehouse_employee
+  order_processor
+  marketing_manager
+  readonly_analyst
+
+  @@map("merchant_role")
+}
+
+enum MerchantStatus {
+  pending_verification
+  active
+  suspended
+
+  @@map("merchant_status")
+}
+
+enum StoreStatus {
+  draft
+  active
+  paused
+  archived
+
+  @@map("store_status")
+}
+
+enum OrderStatus {
+  new
+  pending_confirmation
+  confirmed
+  preparing
+  ready_for_shipping
+  shipped
+  delivered
+  cancelled
+  returned
+
+  @@map("order_status")
+}
+
+model User {
+  id              String       @id @db.Uuid
+  email           String       @unique
+  fullName        String       @map("full_name")
+  phone           String?
+  preferredLocale String       @default("ar") @map("preferred_locale")
+  platformRole    PlatformRole @default(user) @map("platform_role")
+  isActive        Boolean      @default(true) @map("is_active")
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  memberships MerchantMember[]
+
+  @@map("users")
+}
+
+model Organization {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  legalName           String   @map("legal_name")
+  tradeRegisterNumber String?  @map("trade_register_number")
+  nif                 String?
+  nis                 String?
+  countryCode         String   @default("DZ") @map("country_code") @db.Char(2)
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  merchants Merchant[]
+
+  @@map("organizations")
+}
+
+model Merchant {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String         @map("organization_id") @db.Uuid
+  businessName    String         @map("business_name")
+  slug            String         @unique
+  status          MerchantStatus @default(active)
+  contactEmail    String         @map("contact_email")
+  contactPhone    String?        @map("contact_phone")
+  defaultCurrency String         @default("DZD") @map("default_currency") @db.Char(3)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization     @relation(fields: [organizationId], references: [id])
+  members      MerchantMember[]
+  stores       Store[]
+
+  @@map("merchants")
+}
+
+model MerchantMember {
+  id                String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  merchantId        String       @map("merchant_id") @db.Uuid
+  userId            String       @map("user_id") @db.Uuid
+  role              MerchantRole
+  customPermissions Json         @default("[]") @map("custom_permissions")
+  assignedBranchIds String[]     @default([]) @map("assigned_branch_ids") @db.Uuid
+  assignedStoreIds  String[]     @default([]) @map("assigned_store_ids") @db.Uuid
+  isActive          Boolean      @default(true) @map("is_active")
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([merchantId, userId])
+  @@map("merchant_members")
+}
+
+model Store {
+  id           String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  merchantId   String      @map("merchant_id") @db.Uuid
+  name         String
+  slug         String      @unique
+  customDomain String?     @unique @map("custom_domain")
+  description  String?
+  logoUrl      String?     @map("logo_url")
+  contactPhone String?     @map("contact_phone")
+  contactEmail String?     @map("contact_email")
+  status       StoreStatus @default(draft)
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@map("stores")
+}
