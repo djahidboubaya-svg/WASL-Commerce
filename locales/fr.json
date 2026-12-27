@@ -26,14 +26,14 @@
     "heroSubtitle": "Boutiques indépendantes, gestion de stocks multi-entrepôts, commandes structurées et analytique conçue pour les 58 wilayas — totalement autonome et prête pour l'intégration logistique future.",
     "ctaPrimary": "Créer mon espace marchand",
     "ctaSecondary": "Connexion marchand",
-    "phaseBadge": "Phase 1 — Fondation technique & sécurité",
+    "phaseBadge": "Plateforme E-Commerce Algérie",
     "pillarsTitle": "Les trois piliers de WASL Commerce",
     "pillar1Title": "Écosystème commercial autonome",
     "pillar1Desc": "Pilotez boutiques, produits, stocks, clients, fournisseurs et commandes sans dépendance obligatoire envers un transporteur.",
     "pillar2Title": "Intelligence commerciale algérienne",
     "pillar2Desc": "Indicateurs réels par wilaya et commune, suivi des annulations et séparation stricte entre chiffre d'affaires et marges.",
-    "pillar3Title": "Intégration logistique modulaire",
-    "pillar3Desc": "Couche d'adaptateurs isolée avec fournisseur Mock pour connecter WASL Delivery ultérieurement sans réécrire le cœur métier."
+    "pillar3Title": "Livraison flexible sur 58 wilayas",
+    "pillar3Desc": "Configurez vos tarifs Domicile et Stop Desk pour les 58 wilayas en un clic, avec une architecture prête pour connecter vos transporteurs."
   },
   "auth": {
     "loginTitle": "Connexion à l'espace marchand",
@@ -54,7 +54,7 @@
   "dashboard": {
     "welcome": "Centre d'affaires",
     "tenantIsolated": "Isolation multi-tenant active (RLS)",
-    "phase1Notice": "Fondation Phase 1 prête : authentification, RBAC, isolation tenant et schéma PostgreSQL. Les modules métiers seront activés à partir de la Phase 2.",
+    "phase1Notice": "Votre espace marchand est prêt : boutiques, catalogue, stocks, livraison et commandes COD sont actifs.",
     "activeRole": "Rôle actif",
     "organization": "Organisation",
     "modulesRoadmap": "Feuille de route des modules"

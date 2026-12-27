@@ -7,7 +7,16 @@ import { DEFAULT_LOCALE, getDirection, isSupportedLocale } from "@/lib/i18n";
 export const metadata: Metadata = {
   title: "WASL Commerce — تجارتك. شبكتك. نموك.",
   description:
-    "Original Algerian digital commerce and commercial management ecosystem.",
+    "منصة التجارة الإلكترونية الجزائرية لإدارة المتاجر والمنتجات والمخزون وطلبات الدفع عند الاستلام عبر 58 ولاية | Plateforme E-Commerce Algérie (COD, 58 Wilayas).",
+  openGraph: {
+    title: "WASL Commerce — منصة التجارة الإلكترونية الجزائرية",
+    description:
+      "أطلق متجرك الإلكتروني في الجزائر واستقبل طلبات الدفع عند الاستلام عبر 58 ولاية بدون عمولة على المبيعات.",
+    type: "website",
+    locale: "ar_DZ",
+    alternateLocale: ["fr_DZ", "en_US"],
+    siteName: "WASL Commerce",
+  },
 };
 
 export default async function RootLayout({

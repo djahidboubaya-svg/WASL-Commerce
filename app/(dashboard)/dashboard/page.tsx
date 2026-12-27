@@ -17,6 +17,8 @@ export default async function DashboardPage() {
     ordersRes,
     inventoryRes,
     activityRes,
+    deliveryZonesRes,
+    firstStoreRes,
   ] = await Promise.all([
     supabase
       .from("stores")
@@ -58,6 +60,18 @@ export default async function DashboardPage() {
       .eq("merchant_id", tenant.merchantId)
       .order("created_at", { ascending: false })
       .limit(8),
+    supabase
+      .from("delivery_zones")
+      .select("id", { count: "exact", head: true })
+      .eq("merchant_id", tenant.merchantId),
+    supabase
+      .from("stores")
+      .select("slug")
+      .eq("merchant_id", tenant.merchantId)
+      .eq("status", "active")
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle(),
   ]);
 
   const orders = ordersRes.data ?? [];
@@ -92,6 +106,8 @@ export default async function DashboardPage() {
         ordersNew,
         confirmedRevenueDzd,
         lowStockCount,
+        deliveryZonesTotal: deliveryZonesRes.count ?? 0,
+        primaryStoreSlug: firstStoreRes.data?.slug ?? null,
       }}
       recentActivity={
         (activityRes.data ?? []) as {

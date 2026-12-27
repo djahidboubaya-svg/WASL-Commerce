@@ -15,10 +15,11 @@ import {
 } from "@/lib/supabase/client";
 
 export default function LoginPage() {
-  const { dict } = useI18n();
+  const { dict, locale } = useI18n();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [redirectTo, setRedirectTo] = useState("/dashboard");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -28,6 +29,10 @@ export default function LoginPage() {
     const urlError = params.get("error_description") || params.get("error");
     if (urlError) {
       setError(urlError.replace(/\+/g, " "));
+    }
+    const nextPath = params.get("redirect");
+    if (nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")) {
+      setRedirectTo(nextPath);
     }
   }, []);
 
@@ -55,7 +60,7 @@ export default function LoginPage() {
         return;
       }
 
-      router.push("/dashboard");
+      router.push(redirectTo);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication error");
@@ -116,7 +121,20 @@ export default function LoginPage() {
               placeholder="••••••••"
             />
 
-            <Button type="submit" isLoading={loading} className="mt-2 w-full">
+            <div className="flex justify-end">
+              <Link
+                href="/forgot-password"
+                className="text-xs font-medium text-brand hover:underline"
+              >
+                {locale === "ar"
+                  ? "نسيت كلمة المرور؟"
+                  : locale === "fr"
+                    ? "Mot de passe oublié ?"
+                    : "Forgot password?"}
+              </Link>
+            </div>
+
+            <Button type="submit" isLoading={loading} className="mt-1 w-full">
               {dict.auth.submitLogin}
             </Button>
           </form>

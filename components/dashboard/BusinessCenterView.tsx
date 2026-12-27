@@ -13,6 +13,9 @@ import {
   ShoppingCart,
   Banknote,
   AlertTriangle,
+  CheckCircle2,
+  Circle,
+  ExternalLink,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -43,14 +46,14 @@ interface BusinessCenterViewProps {
     ordersNew: number;
     confirmedRevenueDzd: number;
     lowStockCount: number;
+    deliveryZonesTotal?: number;
+    primaryStoreSlug?: string | null;
   };
   recentActivity: ActivityItem[];
 }
 
 export function BusinessCenterView({
   merchantName,
-  merchantId,
-  role,
   stats,
   recentActivity,
 }: BusinessCenterViewProps) {
@@ -174,18 +177,88 @@ export function BusinessCenterView({
     },
   ];
 
+  const onboardingSteps = [
+    {
+      done: stats.storesTotal > 0,
+      label:
+        locale === "ar"
+          ? "1. أنشئ متجرك الأول"
+          : locale === "fr"
+            ? "1. Créer votre première boutique"
+            : "1. Create your first store",
+      href: "/dashboard/stores",
+    },
+    {
+      done: stats.categoriesTotal > 0,
+      label:
+        locale === "ar"
+          ? "2. أضف فئة لمنتجاتك"
+          : locale === "fr"
+            ? "2. Ajouter une catégorie"
+            : "2. Add a product category",
+      href: "/dashboard/categories",
+    },
+    {
+      done: stats.productsTotal > 0,
+      label:
+        locale === "ar"
+          ? "3. أضف أول منتج مع السعر والصورة"
+          : locale === "fr"
+            ? "3. Ajouter votre premier produit"
+            : "3. Add your first product",
+      href: "/dashboard/products",
+    },
+    {
+      done: (stats.deliveryZonesTotal ?? 0) > 0,
+      label:
+        locale === "ar"
+          ? "4. اضبط أسعار التوصيل للـ 58 ولاية"
+          : locale === "fr"
+            ? "4. Configurer les tarifs 58 wilayas"
+            : "4. Configure 58-wilaya delivery rates",
+      href: "/dashboard/delivery",
+    },
+    {
+      done: Boolean(stats.primaryStoreSlug) && stats.productsTotal > 0,
+      label:
+        locale === "ar"
+          ? "5. افتح وشارك رابط متجرك العام"
+          : locale === "fr"
+            ? "5. Ouvrir et partager votre boutique"
+            : "5. Preview & share your public storefront",
+      href: stats.primaryStoreSlug ? `/s/${stats.primaryStoreSlug}` : "/dashboard/stores",
+      external: Boolean(stats.primaryStoreSlug),
+    },
+  ];
+  const completedSteps = onboardingSteps.filter((s) => s.done).length;
+  const progressPercent = Math.round(
+    (completedSteps / onboardingSteps.length) * 100
+  );
+
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-ink">{merchantName}</h1>
           <p className="mt-1 text-sm text-ink-muted">{t.subtitle}</p>
-          <p className="mt-1 text-xs text-ink-subtle">
-            Tenant: <code className="font-mono">{merchantId}</code> • Role:{" "}
-            <code className="font-mono">{role}</code>
-          </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {stats.primaryStoreSlug && (
+            <Link
+              href={`/s/${stats.primaryStoreSlug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Button size="sm" variant="secondary">
+                <ExternalLink className="h-4 w-4" />
+                {locale === "ar"
+                  ? "معاينة المتجر"
+                  : locale === "fr"
+                    ? "Voir la boutique"
+                    : "View Storefront"}
+              </Button>
+            </Link>
+          )}
           <Link href="/dashboard/stores">
             <Button size="sm">
               <Plus className="h-4 w-4" />
@@ -200,6 +273,54 @@ export function BusinessCenterView({
           </Link>
         </div>
       </div>
+
+      {/* Onboarding Checklist */}
+      {completedSteps < onboardingSteps.length && (
+        <Card className="border-brand/30 bg-surface">
+          <CardHeader>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle>
+                {locale === "ar"
+                  ? "مساعد إطلاق متجرك"
+                  : locale === "fr"
+                    ? "Guide de lancement de votre boutique"
+                    : "Store Launch Checklist"}
+              </CardTitle>
+              <Badge variant="brand">
+                {progressPercent}% ({completedSteps}/{onboardingSteps.length})
+              </Badge>
+            </div>
+            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-subtle">
+              <div
+                className="h-full rounded-full bg-brand transition-all duration-300"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+          </CardHeader>
+          <CardContent className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+            {onboardingSteps.map((step) => (
+              <Link
+                key={step.label}
+                href={step.href}
+                target={step.external ? "_blank" : undefined}
+                rel={step.external ? "noopener noreferrer" : undefined}
+                className={`flex items-start gap-2 rounded-xl border p-3 text-xs font-medium transition-colors ${
+                  step.done
+                    ? "border-emerald-200 bg-emerald-50/60 text-emerald-800"
+                    : "border-border bg-surface-subtle/40 text-ink hover:border-brand/40"
+                }`}
+              >
+                {step.done ? (
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                ) : (
+                  <Circle className="mt-0.5 h-4 w-4 shrink-0 text-ink-subtle" />
+                )}
+                <span>{step.label}</span>
+              </Link>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       {/* KPI Grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

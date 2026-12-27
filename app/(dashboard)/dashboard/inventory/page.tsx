@@ -309,7 +309,14 @@ export default function InventoryPage() {
         </CardHeader>
         <CardContent className="p-0">
           {loading ? (
-            <div className="p-6 text-sm text-ink-muted">Loading...</div>
+            <div className="flex flex-col gap-3 p-6">
+              {[1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="h-14 animate-pulse rounded-xl bg-surface-subtle"
+                />
+              ))}
+            </div>
           ) : inventory.length === 0 ? (
             <div className="p-6 text-sm text-ink-muted">
               {locale === "ar"

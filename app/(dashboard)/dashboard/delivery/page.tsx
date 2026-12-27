@@ -352,7 +352,14 @@ export default function DeliveryZonesPage() {
             </CardHeader>
             <CardContent>
               {loading ? (
-                <p className="text-sm text-ink-muted">Loading...</p>
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {[1, 2, 3, 4, 5, 6].map((i) => (
+                    <div
+                      key={i}
+                      className="h-10 animate-pulse rounded-xl bg-surface-subtle"
+                    />
+                  ))}
+                </div>
               ) : (
                 <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                   {ALGERIA_WILAYAS.map((w) => {

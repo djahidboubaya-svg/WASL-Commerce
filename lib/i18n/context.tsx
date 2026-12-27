@@ -48,6 +48,10 @@ export function I18nProvider({
     const dir = getDirection(locale);
     document.documentElement.lang = locale;
     document.documentElement.dir = dir;
+    if (!window.location.pathname.startsWith("/s/")) {
+      const currentDict = getDictionary(locale);
+      document.title = `${currentDict.brand.name} — ${currentDict.brand.tagline}`;
+    }
   }, [locale]);
 
   const setLocale = (next: Locale) => {

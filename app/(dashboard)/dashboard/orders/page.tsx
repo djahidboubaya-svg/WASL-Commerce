@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { ShoppingBag, Phone, MapPin, Truck } from "lucide-react";
+import { ShoppingBag, Phone, MapPin, Truck, Download, Printer, RefreshCw } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { useI18n } from "@/lib/i18n/context";
 import { formatDzd } from "@/lib/commercial/helpers";
 import { getWilayaLabel } from "@/lib/commercial/wilayas";
@@ -124,13 +125,26 @@ export default function OrdersPage() {
   }, [loadOrders]);
 
   async function handleStatusChange(orderId: string, nextStatus: OrderStatus) {
+    let note: string | undefined;
+    if (nextStatus === "cancelled" && typeof window !== "undefined") {
+      const promptText =
+        locale === "ar"
+          ? "سبب الإلغاء (اختياري — مثال: الزبون لم يرد، رقم خاطئ، طلب مكرر):"
+          : locale === "fr"
+            ? "Motif d'annulation (optionnel — ex. injoignable, doublon) :"
+            : "Cancellation reason (optional — e.g. unreachable, duplicate):";
+      const entered = window.prompt(promptText);
+      if (entered === null) return;
+      if (entered.trim()) note = entered.trim();
+    }
+
     setUpdatingId(orderId);
     setError(null);
     try {
       const res = await fetch(`/api/orders/${orderId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: nextStatus }),
+        body: JSON.stringify({ status: nextStatus, note }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Failed to update status");
@@ -140,6 +154,94 @@ export default function OrdersPage() {
     } finally {
       setUpdatingId(null);
     }
+  }
+
+  function exportOrdersCsv() {
+    if (orders.length === 0) return;
+    const headers = [
+      "Order Number",
+      "Status",
+      "Store",
+      "Customer",
+      "Phone",
+      "Wilaya",
+      "Commune",
+      "Address",
+      "Delivery Type",
+      "Total DZD",
+      "Created At",
+    ];
+    const escapeCsv = (val: string | number) =>
+      `"${String(val).replace(/"/g, '""')}"`;
+    const rows = orders.map((o) =>
+      [
+        o.order_number,
+        o.status,
+        getStoreName(o),
+        o.customer_name,
+        o.customer_phone,
+        getWilayaLabel(o.wilaya_code, locale),
+        o.commune_name,
+        o.delivery_address,
+        o.delivery_type,
+        o.total_dzd,
+        o.created_at,
+      ]
+        .map(escapeCsv)
+        .join(",")
+    );
+    const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `wasl-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function printShippingSlip(order: OrderRow) {
+    if (typeof window === "undefined") return;
+    const win = window.open("", "_blank", "width=720,height=840");
+    if (!win) return;
+    const storeName = getStoreName(order) || "WASL Commerce";
+    const itemsHtml = (order.order_items ?? [])
+      .map(
+        (i) =>
+          `<tr><td style="padding:6px;border-bottom:1px solid #e5e7eb">${i.product_name_snapshot}</td><td style="padding:6px;border-bottom:1px solid #e5e7eb;text-align:center">${i.quantity}</td><td style="padding:6px;border-bottom:1px solid #e5e7eb;text-align:right">${formatDzd(i.line_total_dzd)}</td></tr>`
+      )
+      .join("");
+    win.document.write(`<!doctype html>
+<html dir="${locale === "ar" ? "rtl" : "ltr"}">
+<head><meta charset="utf-8"><title>${order.order_number}</title></head>
+<body style="font-family:system-ui,sans-serif;padding:24px;color:#0f172a">
+  <div style="border:2px solid #0f172a;border-radius:12px;padding:20px;max-width:600px;margin:auto">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #cbd5e1;padding-bottom:12px">
+      <div>
+        <h2 style="margin:0;font-size:18px">${storeName}</h2>
+        <div style="font-size:12px;color:#475569">WASL Commerce • COD Shipping Slip</div>
+      </div>
+      <div style="font-family:monospace;font-size:16px;font-weight:700">${order.order_number}</div>
+    </div>
+    <div style="margin-top:14px;font-size:13px;line-height:1.7">
+      <div><strong>${locale === "ar" ? "الزبون:" : "Client:"}</strong> ${order.customer_name}</div>
+      <div><strong>${locale === "ar" ? "الهاتف:" : "Tél:"}</strong> ${order.customer_phone}</div>
+      <div><strong>${locale === "ar" ? "الولاية / البلدية:" : "Wilaya / Commune:"}</strong> ${getWilayaLabel(order.wilaya_code, locale)} — ${order.commune_name}</div>
+      <div><strong>${locale === "ar" ? "العنوان:" : "Adresse:"}</strong> ${order.delivery_address}</div>
+      <div><strong>${locale === "ar" ? "نوع التوصيل:" : "Livraison:"}</strong> ${order.delivery_type === "office_pickup" ? "Stop Desk" : "Domicile"}</div>
+    </div>
+    <table style="width:100%;border-collapse:collapse;margin-top:16px;font-size:13px">
+      <thead><tr style="background:#f8fafc"><th style="padding:6px;text-align:start">${locale === "ar" ? "المنتج" : "Produit"}</th><th style="padding:6px">${locale === "ar" ? "الكمية" : "Qté"}</th><th style="padding:6px;text-align:right">${locale === "ar" ? "المبلغ" : "Total"}</th></tr></thead>
+      <tbody>${itemsHtml}</tbody>
+    </table>
+    <div style="margin-top:16px;padding-top:12px;border-top:2px solid #0f172a;display:flex;justify-content:space-between;font-size:16px;font-weight:700">
+      <span>${locale === "ar" ? "المبلغ المطلوب عند الاستلام (COD):" : "Total COD à encaisser :"}</span>
+      <span>${formatDzd(order.total_dzd)}</span>
+    </div>
+  </div>
+  <script>window.onload = function(){ window.print(); };</script>
+</body></html>`);
+    win.document.close();
   }
 
   function statusVariant(s: OrderStatus) {
@@ -173,25 +275,53 @@ export default function OrdersPage() {
           </p>
         </div>
 
-        <select
-          value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value)}
-          className="h-10 rounded-xl border border-border-strong bg-surface px-3.5 text-sm text-ink"
-        >
-          <option value="">
-            {locale === "ar" ? "جميع الحالات" : "All statuses"}
-          </option>
-          {ALL_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {statusLabels[s]}
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label={locale === "ar" ? "تصفية حسب الحالة" : "Filter by status"}
+            value={filterStatus}
+            onChange={(e) => setFilterStatus(e.target.value)}
+            className="h-10 rounded-xl border border-border-strong bg-surface px-3.5 text-sm text-ink"
+          >
+            <option value="">
+              {locale === "ar"
+                ? "جميع الحالات"
+                : locale === "fr"
+                  ? "Tous les statuts"
+                  : "All statuses"}
             </option>
-          ))}
-        </select>
+            {ALL_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {statusLabels[s]}
+              </option>
+            ))}
+          </select>
+
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={exportOrdersCsv}
+            disabled={orders.length === 0}
+          >
+            <Download className="h-4 w-4" />
+            {locale === "ar" ? "تصدير CSV" : "Export CSV"}
+          </Button>
+        </div>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+        >
+          <span>{error}</span>
+          <Button size="sm" variant="outline" onClick={loadOrders}>
+            <RefreshCw className="h-3.5 w-3.5" />
+            {locale === "ar"
+              ? "إعادة المحاولة"
+              : locale === "fr"
+                ? "Réessayer"
+                : "Retry"}
+          </Button>
         </div>
       )}
 
@@ -253,11 +383,27 @@ export default function OrdersPage() {
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                     <span className="text-base font-bold text-brand">
                       {formatDzd(order.total_dzd)}
                     </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => printShippingSlip(order)}
+                      aria-label={
+                        locale === "ar"
+                          ? "طباعة ملصق الشحن"
+                          : "Print shipping slip"
+                      }
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      {locale === "ar" ? "طباعة" : "Print"}
+                    </Button>
                     <select
+                      aria-label={
+                        locale === "ar" ? "تغيير حالة الطلب" : "Change order status"
+                      }
                       value={order.status}
                       disabled={updatingId === order.id}
                       onChange={(e) =>

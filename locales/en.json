@@ -26,14 +26,14 @@
     "heroSubtitle": "Independent storefronts, multi-warehouse inventory, structured order workflows, and 58-wilaya business intelligence — fully standalone and ready for future logistics integration.",
     "ctaPrimary": "Start Your Merchant Workspace",
     "ctaSecondary": "Merchant Sign In",
-    "phaseBadge": "Phase 1 — Technical & Security Foundation",
+    "phaseBadge": "Algerian E-Commerce Platform",
     "pillarsTitle": "The Three Pillars of WASL Commerce",
     "pillar1Title": "Independent Commercial Ecosystem",
     "pillar1Desc": "Manage stores, products, inventory, customers, suppliers, and orders with zero forced dependency on any delivery provider.",
     "pillar2Title": "Algerian Business Intelligence",
     "pillar2Desc": "Real sales indicators across 58 wilayas and communes, cancellation analysis, and strict separation of revenue, margin, and profit.",
-    "pillar3Title": "Adapter-Based Future Logistics",
-    "pillar3Desc": "Isolated delivery adapter contracts and mock provider ready for future WASL Delivery integration without altering the commercial core."
+    "pillar3Title": "Flexible 58-Wilaya Delivery",
+    "pillar3Desc": "Set Home and Stop-Desk delivery rates across all 58 wilayas in one click, with an architecture ready for future carrier integrations."
   },
   "auth": {
     "loginTitle": "Sign in to your merchant workspace",
@@ -54,7 +54,7 @@
   "dashboard": {
     "welcome": "Business Center",
     "tenantIsolated": "Multi-tenant Isolation Active (RLS)",
-    "phase1Notice": "Phase 1 Foundation active: Authentication, RBAC, tenant isolation, and PostgreSQL schema are ready. Operational modules unlock starting in Phase 2.",
+    "phase1Notice": "Your merchant workspace is active: stores, catalog, inventory, delivery zones, and COD orders are ready.",
     "activeRole": "Active Role",
     "organization": "Organization",
     "modulesRoadmap": "Commercial Modules Roadmap"

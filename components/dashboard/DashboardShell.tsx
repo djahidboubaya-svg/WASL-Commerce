@@ -99,8 +99,8 @@ export function DashboardShell({
   ];
 
   const upcomingNav = [
-    { label: dict.nav.customers, icon: Users, phase: "P4" },
-    { label: dict.nav.analytics, icon: BarChart3, phase: "P4" },
+    { label: dict.nav.customers, icon: Users },
+    { label: dict.nav.analytics, icon: BarChart3 },
   ];
 
   async function handleLogout() {
@@ -143,7 +143,11 @@ export function DashboardShell({
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <Badge variant="brand">
               <ShieldCheck className="h-3 w-3" />
-              RLS
+              {locale === "ar"
+                ? "حساب محمي"
+                : locale === "fr"
+                  ? "Espace isolé"
+                  : "Protected"}
             </Badge>
             <Badge variant="neutral">{role}</Badge>
           </div>
@@ -206,7 +210,11 @@ export function DashboardShell({
                   <span className="truncate">{item.label}</span>
                 </span>
                 <span className="rounded-md bg-surface-subtle px-1.5 py-0.5 text-[10px] font-semibold">
-                  {item.phase}
+                  {locale === "ar"
+                    ? "قريباً"
+                    : locale === "fr"
+                      ? "Bientôt"
+                      : "Soon"}
                 </span>
               </div>
             );
@@ -265,10 +273,10 @@ export function DashboardShell({
             </button>
             <Badge variant="brand" className="hidden sm:inline-flex">
               {locale === "ar"
-                ? "المرحلة 3 — المتجر العام والطلبات والمخزون"
+                ? "مساحة التاجر — الدفع عند الاستلام (58 ولاية)"
                 : locale === "fr"
-                  ? "Phase 3 — Boutique, Commandes & Stocks"
-                  : "Phase 3 — Storefront, Orders & Inventory"}
+                  ? "Espace Marchand — COD 58 Wilayas"
+                  : "Merchant Workspace — 58-Wilaya COD"}
             </Badge>
           </div>
 

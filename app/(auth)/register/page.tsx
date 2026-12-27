@@ -19,11 +19,48 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmationSent, setConfirmationSent] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const configured = isSupabaseConfigured();
+
+  const passwordScore = (() => {
+    if (!password) return 0;
+    let score = 0;
+    if (password.length >= 8) score += 1;
+    if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score += 1;
+    if (/[0-9]/.test(password)) score += 1;
+    if (/[^A-Za-z0-9]/.test(password) || password.length >= 12) score += 1;
+    return score;
+  })();
+
+  const strengthLabel =
+    passwordScore <= 1
+      ? locale === "ar"
+        ? "ضعيفة"
+        : locale === "fr"
+          ? "Faible"
+          : "Weak"
+      : passwordScore === 2
+        ? locale === "ar"
+          ? "متوسطة"
+          : locale === "fr"
+            ? "Moyenne"
+            : "Fair"
+        : locale === "ar"
+          ? "قوية"
+          : locale === "fr"
+            ? "Forte"
+            : "Strong";
+
+  const strengthBarColor =
+    passwordScore <= 1
+      ? "bg-red-500"
+      : passwordScore === 2
+        ? "bg-amber-500"
+        : "bg-emerald-600";
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -31,6 +68,17 @@ export default function RegisterPage() {
 
     if (!configured) {
       setError(dict.auth.supabaseNotConfigured);
+      return;
+    }
+
+    if (!acceptedTerms) {
+      setError(
+        locale === "ar"
+          ? "يرجى الموافقة على شروط الاستعمال وسياسة الخصوصية للمتابعة."
+          : locale === "fr"
+            ? "Veuillez accepter les conditions d'utilisation et la politique de confidentialité."
+            : "Please accept the Terms of Service and Privacy Policy to continue."
+      );
       return;
     }
 
@@ -151,16 +199,114 @@ export default function RegisterPage() {
               placeholder="0550123456"
             />
 
-            <Input
-              label={dict.auth.password}
-              type="password"
-              required
-              minLength={8}
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-            />
+            <div>
+              <Input
+                label={dict.auth.password}
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+              />
+              {password.length > 0 && (
+                <div className="mt-2">
+                  <div className="flex gap-1">
+                    {[1, 2, 3, 4].map((level) => (
+                      <div
+                        key={level}
+                        className={`h-1.5 flex-1 rounded-full transition-colors ${
+                          passwordScore >= level
+                            ? strengthBarColor
+                            : "bg-border"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <p className="mt-1 text-[11px] text-ink-muted">
+                    {locale === "ar"
+                      ? `قوة كلمة المرور: ${strengthLabel}`
+                      : locale === "fr"
+                        ? `Force du mot de passe : ${strengthLabel}`
+                        : `Password strength: ${strengthLabel}`}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <label className="flex items-start gap-2.5 text-xs text-ink-muted cursor-pointer">
+              <input
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e.target.checked)}
+                required
+                className="mt-0.5 h-4 w-4 rounded border-border-strong text-brand focus:ring-brand"
+              />
+              <span className="leading-relaxed">
+                {locale === "ar" ? (
+                  <>
+                    أوافق على{" "}
+                    <Link
+                      href="/terms"
+                      target="_blank"
+                      className="font-semibold text-brand hover:underline"
+                    >
+                      شروط الاستعمال
+                    </Link>{" "}
+                    و{" "}
+                    <Link
+                      href="/privacy"
+                      target="_blank"
+                      className="font-semibold text-brand hover:underline"
+                    >
+                      سياسة الخصوصية
+                    </Link>
+                    .
+                  </>
+                ) : locale === "fr" ? (
+                  <>
+                    J&apos;accepte les{" "}
+                    <Link
+                      href="/terms"
+                      target="_blank"
+                      className="font-semibold text-brand hover:underline"
+                    >
+                      Conditions d&apos;utilisation
+                    </Link>{" "}
+                    et la{" "}
+                    <Link
+                      href="/privacy"
+                      target="_blank"
+                      className="font-semibold text-brand hover:underline"
+                    >
+                      Politique de confidentialité
+                    </Link>
+                    .
+                  </>
+                ) : (
+                  <>
+                    I agree to the{" "}
+                    <Link
+                      href="/terms"
+                      target="_blank"
+                      className="font-semibold text-brand hover:underline"
+                    >
+                      Terms of Service
+                    </Link>{" "}
+                    and{" "}
+                    <Link
+                      href="/privacy"
+                      target="_blank"
+                      className="font-semibold text-brand hover:underline"
+                    >
+                      Privacy Policy
+                    </Link>
+                    .
+                  </>
+                )}
+              </span>
+            </label>
 
             <Button type="submit" isLoading={loading} className="mt-2 w-full">
               {dict.auth.submitRegister}

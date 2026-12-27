@@ -20,7 +20,7 @@ export async function GET() {
       supabase
         .from("merchants")
         .select(
-          "id, business_name, slug, status, contact_email, contact_phone, created_at, subscriptions(id, plan_id, status, billing_cycle, current_period_end, subscription_plans(code, name_ar, name_fr, monthly_price_dzd, annual_price_dzd))"
+          "id, business_name, slug, status, contact_email, contact_phone, created_at, subscriptions(id, plan_id, status, billing_cycle, current_period_end, subscription_plans(code, name_ar, name_fr, name_en, monthly_price_dzd, annual_price_dzd))"
         )
         .order("created_at", { ascending: false }),
       supabase
