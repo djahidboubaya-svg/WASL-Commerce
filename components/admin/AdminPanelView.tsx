@@ -11,6 +11,8 @@ import {
   ArrowRight,
   ArrowLeft,
   RefreshCw,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { WaslLogo } from "@/components/brand/WaslLogo";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -76,6 +78,20 @@ export function AdminPanelView({ adminEmail }: { adminEmail: string }) {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [selectedPlans, setSelectedPlans] = useState<Record<string, string>>({});
+  const [revealContacts, setRevealContacts] = useState(false);
+
+  function maskEmail(email: string): string {
+    const [local, domain] = email.split("@");
+    if (!domain) return "***";
+    const visible = local.slice(0, 2);
+    return `${visible}***@${domain}`;
+  }
+
+  function maskPhone(phone: string): string {
+    const clean = phone.trim();
+    if (clean.length <= 4) return "****";
+    return `${clean.slice(0, 3)}****${clean.slice(-2)}`;
+  }
 
   const ArrowIcon = dir === "rtl" ? ArrowLeft : ArrowRight;
   const numLocale =
@@ -420,10 +436,34 @@ export function AdminPanelView({ adminEmail }: { adminEmail: string }) {
         {/* Merchants List */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Building2 className="h-4 w-4 text-brand" />
-              {t.merchantsTitle}
-            </CardTitle>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2">
+                <Building2 className="h-4 w-4 text-brand" />
+                {t.merchantsTitle}
+              </CardTitle>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setRevealContacts((prev) => !prev)}
+              >
+                {revealContacts ? (
+                  <EyeOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5" />
+                )}
+                {revealContacts
+                  ? locale === "ar"
+                    ? "إخفاء بيانات الاتصال"
+                    : locale === "fr"
+                      ? "Masquer contacts"
+                      : "Mask contacts"
+                  : locale === "ar"
+                    ? "إظهار بيانات الاتصال"
+                    : locale === "fr"
+                      ? "Afficher contacts"
+                      : "Reveal contacts"}
+              </Button>
+            </div>
           </CardHeader>
           <CardContent className="p-0">
             {loading ? (
@@ -470,9 +510,13 @@ export function AdminPanelView({ adminEmail }: { adminEmail: string }) {
                           )}
                         </div>
                         <p className="mt-1 truncate text-xs text-ink-muted">
-                          {m.contact_email}{" "}
-                          {m.contact_phone ? `• ${m.contact_phone}` : ""} • /
-                          {m.slug}
+                          {revealContacts
+                            ? m.contact_email
+                            : maskEmail(m.contact_email)}{" "}
+                          {m.contact_phone
+                            ? `• ${revealContacts ? m.contact_phone : maskPhone(m.contact_phone)}`
+                            : ""}{" "}
+                          • /{m.slug}
                         </p>
                       </div>
 
